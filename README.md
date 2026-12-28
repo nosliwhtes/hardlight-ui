@@ -1,6 +1,8 @@
 # Hardlight UI
 
-**Rehearse the failure before you build the interface.**
+**Frontend interaction engine written in [Blood](https://github.com/anomalyco/blood).** [Engine source](engine/) · [Offline Studio](studio/blood/) · [Releases](https://github.com/nosliwhtes/hardlight-ui/releases)
+
+## Rehearse the failure before you build the interface
 
 Give your coding agent a task in plain English. Hardlight identifies what the user needs to keep in view, compares two ways to handle the interaction, and finds a short sequence of inputs that makes them disagree. Once you have a working screen, bring back the observations. Hardlight pinpoints the first mismatch.
 
@@ -55,6 +57,12 @@ bin/hardlight review --input examples/rehearsals/repaired.json
 ```
 
 For another coding agent, point its local stdio MCP client at `/absolute/path/to/bin/hardlight` with `args: ["mcp"]`. Four tools appear without filesystem inspection. Add `--root /absolute/path/to/a/trusted/project` for the fifth. See the [tool and trace guide](docs/contract.md).
+
+## Where the code lives
+
+Hardlight’s [engine](engine/), [Studio model](studio/blood/) and [offline packer](studio/pack/) use **Blood**. Python connects Hermes and Playwright to the native library. JavaScript connects the browser to WebAssembly. No Python design engine runs as a fallback.
+
+GitHub [Linguist](https://github.com/github-linguist/linguist/blob/main/docs/overrides.md#detectable) does not yet recognize `.blood`. The repository scopes its language chart to the native and browser engines, not test drivers or bindings. The source includes **45 Blood files**: 34 in `engine/`, 7 in `studio/` and 4 in `validation/measure/`. Of the 30 Python files, 17 support tests and validation. The other 13 provide packaging and host integration. Check the counts with `git ls-files '*.blood' '*.py' | cut -d. -f2- | sort | uniq -c`.
 
 ## What earns trust
 

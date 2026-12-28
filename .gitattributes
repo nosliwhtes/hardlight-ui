@@ -1,2 +1,20 @@
 # Keep the reviewed declaration byte-identical after checkout.
 /data/tools.json text eol=lf
+
+# Scope language statistics to the engine, not examples, build recipes,
+# test drivers or host adapters. Keep every file visible in source and diffs.
+# GitHub Linguist cannot count .blood until it adds Blood to languages.yml.
+# See README.md for the source inventory; never relabel Blood as another language.
+/Makefile -linguist-detectable
+/__init__.py -linguist-detectable
+/bindings/** -linguist-detectable
+/hardlight/** -linguist-detectable
+/examples/** -linguist-detectable
+/tests/** -linguist-detectable
+/validation/** -linguist-detectable
+/studio/*.js -linguist-detectable
+/studio/*.css -linguist-detectable
+/studio/*.in -linguist-detectable
+/engine/*.blood linguist-detectable
+/studio/blood/*.blood linguist-detectable
+/studio/pack/*.blood linguist-detectable
