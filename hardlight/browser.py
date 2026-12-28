@@ -210,6 +210,41 @@ async def _close(resource, method, result):
             result["cleanup_errors"].append(str(exc)[:1000])
 
 
+async def _capture_viewport(page, screenshot, target):
+    """Retry only Chromium's transient missing frame, never the navigation."""
+    from playwright.async_api import Error as PlaywrightError
+
+    changed = False
+
+    def navigated(frame):
+        nonlocal changed
+        if frame == page.main_frame:
+            changed = True
+
+    def check_page():
+        if changed or page.is_closed() or page.url != target:
+            raise RuntimeError("Page changed during viewport capture")
+
+    page.on("framenavigated", navigated)
+    try:
+        check_page()
+        attempts = 1
+        try:
+            await page.screenshot(path=str(screenshot), full_page=False, timeout=5000)
+        except PlaywrightError as exc:
+            if "Protocol error (Page.captureScreenshot): Unable to capture screenshot" not in str(exc):
+                raise
+            check_page()
+            await page.evaluate("() => new Promise(done => requestAnimationFrame(() => done()))")
+            check_page()
+            attempts = 2
+            await page.screenshot(path=str(screenshot), full_page=False, timeout=5000)
+        check_page()
+        return attempts
+    finally:
+        page.remove_listener("framenavigated", navigated)
+
+
 async def _run(policy, run_dir, executable, result):
     try:
         from playwright.async_api import async_playwright
@@ -359,15 +394,17 @@ async def _run(policy, run_dir, executable, result):
                     raise RuntimeError("page navigated outside the allowed origin/directory")
                 if response is not None and response.status >= 400:
                     raise RuntimeError(f"local target returned HTTP {response.status}")
+                capture_url = page.url
                 dom = await asyncio.wait_for(page.evaluate(DOM_SCRIPT, LIMITS["dom_elements"]), timeout=5)
                 _finish_observations(dom)
                 screenshot = run_dir / (name + ".png")
-                await page.screenshot(path=str(screenshot), full_page=False, timeout=5000)
+                attempts = await asyncio.wait_for(_capture_viewport(page, screenshot, capture_url), timeout=5)
                 frames = [frame.url[:MAX_PATH] for frame in page.frames if frame != page.main_frame]
                 result["captures"].append(
                     {
                         "name": name,
-                        "url": page.url[:MAX_PATH],
+                        "url": capture_url[:MAX_PATH],
+                        "screenshot_attempts": attempts,
                         "initial_state": True,
                         "viewport": {"width": width, "height": height},
                         "reduced_motion": motion,

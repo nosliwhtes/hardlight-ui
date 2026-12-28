@@ -8,7 +8,9 @@ Give your coding agent a task in plain English. Hardlight identifies what the us
 
 ![A single coastal scene changes from a sunset harbor to the open sea at night. A draggable seam controls the mix.](docs/assets/showcase.png)
 
-**0.3.0 RC 2** · Linux x86-64 · Native Blood · Hermes Agent, CLI and MCP · No account, model service or background daemon
+[**Download v0.3.0**](https://github.com/nosliwhtes/hardlight-ui/releases/tag/v0.3.0) · [Offline Studio](https://github.com/nosliwhtes/hardlight-ui/releases/download/v0.3.0/Hardlight-Studio.html) · [Linux x86-64 ZIP](https://github.com/nosliwhtes/hardlight-ui/releases/download/v0.3.0/Hardlight-UI-0.3.0-linux-x86_64.zip) · [Checksums](https://github.com/nosliwhtes/hardlight-ui/releases/download/v0.3.0/SHA256SUMS)
+
+Native Blood · Hermes Agent, CLI and MCP · No account, model service or background daemon
 
 [Try the cases](docs/cases.md) · [Install and roll back](INSTALL.md) · [Measure the difference](docs/verification.md) · [Read the source](engine/rehearse.blood)
 

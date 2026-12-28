@@ -47,7 +47,7 @@ def tool_schemas(root=ROOT):
 @lru_cache(maxsize=1)
 def _load():
     if sys.platform != "linux" or platform.machine() != "x86_64":
-        raise OSError("This candidate requires Linux x86-64. No alternate engine runs.")
+        raise OSError("Hardlight requires Linux x86-64 with glibc. No alternate engine runs.")
     binary = ROOT / "bin" / "libhardlight.so"
     if binary.parent.is_symlink() or binary.is_symlink() or not binary.is_file():
         raise OSError(
