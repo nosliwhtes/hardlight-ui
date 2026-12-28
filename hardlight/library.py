@@ -1,20 +1,15 @@
 """Compatibility binding for v0.2 callers and wheel-layout resource tests."""
 
-import json
 from pathlib import Path
 
 if __package__:
-    from ._abi import call, ROOT
+    from ._abi import call, ROOT, tool_schemas
 else:  # Direct resource probes can point at a separate data tree, never a new binary.
-    from hardlight._abi import call, ROOT
+    from hardlight._abi import call, ROOT, tool_schemas
 
 _PACKAGE = Path(__file__).resolve().parent
 _BASE = ROOT if __package__ else (_PACKAGE if (_PACKAGE / "data").is_dir() else _PACKAGE.parent)
-REFERENCE_TOPICS = tuple(
-    json.loads((ROOT / "data" / "tools.json").read_text(encoding="utf8"))[0]["parameters"]["properties"]["topic"][
-        "enum"
-    ]
-)
+REFERENCE_TOPICS = tuple(tool_schemas()[0]["parameters"]["properties"]["topic"]["enum"])
 
 
 def get_reference(topic="index", style=None, **filters):

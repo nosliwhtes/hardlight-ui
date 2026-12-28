@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 RC 2 · Local candidate · 2026-12-28
+
+- Require all five intact tool declarations before registration. An empty, partial, reordered or modified schema no longer leaves Hermes advertising a command with an incomplete set of tools. MCP also checks the declaration and refuses startup on damage.
+- Identify Linux support in machine-readable metadata. The native runtime still requires x86-64 with glibc. The public source pin excludes all compiled artifacts.
+- Keep the v0.2 direct Python imports on Linux and clarify numeric versus prerelease version markers. Add regression coverage for resource restoration, links, non-regular files and repeat registration. No changes to the design model or the original test suite.
+
 ## 0.3.0 RC 1 · Local candidate · 2026-12-28
 
 **Rehearse the interaction.** Start with the user's task, test the point where competing implementations disagree, then review observations from the actual build.

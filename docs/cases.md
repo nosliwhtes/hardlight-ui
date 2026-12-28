@@ -62,6 +62,8 @@ bin/hardlight review --input examples/rehearsals/rejected.json
 bin/hardlight review --input examples/rehearsals/repaired.json
 ```
 
+The [screen-to-review check](evidence/interaction.jsonl) records two separate runs of the working drill. The phone run used taps. The wide run used Tab and Enter. Both showed the changed fee and the one-versus-two count split. Replaying the visible guarded count through the local CLI produced no mismatch. Substituting the other visible counter located the blind retry at index 7. The `partial` result deliberately leaves actual receipt verification open.
+
 The rejected synthetic payment trace first differs at index 2: the UI claims success at timeout. The repaired trace reconciles the original attempt and returns `partial`, not a pass for observations nobody supplied.
 
 Try the [shared tablet](../examples/rehearsals/temporary.json) prompt. An interruption must keep a draft. A reload must not reveal that draft to the next visitor. Switch the competing rule to see why those two instructions belong together.

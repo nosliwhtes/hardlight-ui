@@ -1,12 +1,8 @@
 """Legacy Python imports, backed by the same Blood context validator."""
 
-import json
+from ._abi import call, tool_schemas
 
-from ._abi import ROOT, call
-
-CONTEXT_SCHEMA = json.loads((ROOT / "data/tools.json").read_text(encoding="utf8"))[1]["parameters"]["properties"][
-    "context"
-]
+CONTEXT_SCHEMA = tool_schemas()[1]["parameters"]["properties"]["context"]
 CONTEXT_FIELDS = {name: item["description"] for name, item in CONTEXT_SCHEMA["properties"].items()}
 MAX_CONTEXT_TEXT = 16000
 

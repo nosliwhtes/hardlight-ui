@@ -5,14 +5,14 @@ from collections.abc import Mapping
 from pathlib import Path
 
 if __package__:
-    from .hardlight._abi import raw
+    from .hardlight._abi import raw, tool_schemas
     from .hardlight import __version__ as __version__
 else:
-    from hardlight._abi import raw
+    from hardlight._abi import raw, tool_schemas
     from hardlight import __version__ as __version__
 
 _ROOT = Path(__file__).resolve().parent
-_SCHEMAS = json.loads((_ROOT / "data" / "tools.json").read_text(encoding="utf8"))
+_SCHEMAS = tool_schemas(_ROOT)
 _TOOLS = tuple(
     (
         x["name"],
@@ -49,14 +49,16 @@ def register(ctx):
     skill = _ROOT / "skills" / "frontend-design" / "SKILL.md"
     if not skill.is_file():
         raise RuntimeError("Hardlight UI distribution is incomplete: missing skills/frontend-design/SKILL.md.")
-    # Loader and tool arguments do not pick executable paths or programs.
-    for schema, (_, tool, description, _, _) in zip(_SCHEMAS, _TOOLS):
+    # A reused module can outlive a repair or an interrupted upgrade. Recheck
+    # the immutable declaration and give each registration a fresh mapping.
+    for schema in tool_schemas(_ROOT):
+        tool = schema["name"].removeprefix("hardlight_")
         ctx.register_tool(
             name=schema["name"],
             toolset="hardlight",
             schema=schema,
             handler=_handler(tool),
-            description=description,
+            description=schema["description"],
             emoji="◈",
             requires_env=[],
             is_async=False,

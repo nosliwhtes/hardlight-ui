@@ -1,0 +1,2 @@
+# Keep the reviewed declaration byte-identical after checkout.
+/data/tools.json text eol=lf

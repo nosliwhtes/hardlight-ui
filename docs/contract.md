@@ -69,6 +69,10 @@ bin/hardlight review --input examples/rehearsals/rejected.json | jq -e '.review.
 - For `hardlight_navigation`, supply `pages`, `tasks` and an optional `home`. A page needs an ID, label and ordered links. A task names its start and goal. Check unknown targets, ambiguous labels, reachability and budgets. Count edges, not pages. A one-step path can still use a confusing label.
 - Optional initial-state capture: `python -m hardlight browser examples/studio.html --output-dir NEW_DIRECTORY`. Review that exact report with `bin/hardlight review --input examples/rehearsals/listening.json --report NEW_DIRECTORY/report.json`. A report with a redirect, missing view, inconsistent count or failed cleanup cannot support this comparison. An ancestor color estimate leaves the underlying measurement unknown. Bring back a real interaction trace too.
 
+## Resource boundary
+
+`data/tools.json` supplies the five registered interfaces. Hardlight validates the complete release-specific declaration before it registers any entry or advertises an MCP list. A damaged file must not announce partial capabilities. Restore the reviewed package on a mismatch. For manual imports use `hardlight.direction.make_direction`, `hardlight.library.get_reference`, `hardlight.contrast.check_contrast`, `hardlight.inspection.inspect_project` or `hardlight.navigation.analyze_navigation` on the supported platform.
+
 ## Transport
 
 One local MCP client may own one `bin/hardlight mcp` process. It reads newline-delimited JSON-RPC on stdin, replies on stdout and exits on EOF. No sockets or persistent indexing. `mcp --root /absolute/approved/project` makes the fifth tool available. Pass `root: "."` to inspect the grant. Do not grant a whole home. The Python entry point does not host MCP. Clients that inject schema defaults should omit unrelated options.

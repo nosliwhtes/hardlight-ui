@@ -20,7 +20,7 @@ priv fn rpc_error(id:std.json.Value,code:i64,message:str) -> str {
 }
 
 priv fn identity(mut w:std.json.Writer,key:str) {
-    w.key(key);w.begin_object();w.field("name","hardlight-ui");w.field("version",VERSION);w.end_object()
+    w.key(key);w.begin_object();w.field("name","hardlight-ui");w.field("version","$VERSION-rc.2");w.end_object()
 }
 
 priv fn server(mut w:std.json.Writer) {
@@ -112,6 +112,31 @@ priv fn process_line(base:str,scope:str,schemas:std.json.Value,line:std.bytes.By
     if !reply.is_empty() { std.sys.Stdio.write_out(reply)?;std.sys.Stdio.write_out("\n")? }
 }
 
+// Detect accidental corruption or a mixed release before advertising any
+// capability. This CRC checks a resource, not the identity of a publisher.
+// The explicit name and required-argument contracts remain authoritative.
+priv fn trusted_schema(bytes:str) -> std.json.Value {
+    if bytes.len()!=18263 || std.hash.crc32(bytes)!=0x59fc3f18u32 {return .Null}
+    let rows=parse(bytes)
+    if !rows.is_array() || rows.len()!=5 || !sane(rows) {return .Null}
+    let names=["hardlight_reference","hardlight_direction","hardlight_inspect","hardlight_contrast","hardlight_navigation"]
+    let fields=["","brief","root","pairs","pages|tasks"]
+    for i in 0..rows.len() {
+        let row=part(rows,i)
+        let args=arg(row,"parameters")
+        let required=arg(args,"required")
+        if txt(row,"name","")!=names[i] || txt(args,"type","")!="object" || !arg(args,"properties").is_object() {return .Null}
+        if !required.is_array() || strings(required).len()!=required.len() || std.text.join(strings(required),"|")!=fields[i] {return .Null}
+    }
+    rows
+}
+
+test "an incomplete schema never admits a partial capabilities response" {
+    assert(trusted_schema("[]").is_null())
+    assert(trusted_schema("[{},{},{},{},{}]").is_null())
+    assert(trusted_schema("{bad").is_null())
+}
+
 pub fn mcp(base:str,args:Vec<str>) -> u8 needs {std.sys.Host,std.os.Libc,hardlight.paint.LibM} fails {std.sys.IoError} {
     let root=""
     if args.len()!=1 {
@@ -119,8 +144,11 @@ pub fn mcp(base:str,args:Vec<str>) -> u8 needs {std.sys.Host,std.os.Libc,hardlig
         root=std.path.normalize(args[2])
         if root=="/" {std.sys.Stdio.eprintln("Grant a single project, not the filesystem root");return 2}
     }
-    let schemas=parse(resource("$base/data/tools.json",131072))
-    if !schemas.is_array() || schemas.len()!=5 {std.sys.Stdio.eprintln("Missing Hardlight tool schemas");return 2}
+    let schemas=trusted_schema(resource("$base/data/tools.json",131072))
+    if schemas.is_null() {
+        std.sys.Stdio.eprintln("Hardlight UI cannot verify data/tools.json. Restore the complete matching release and restart the local pipe.")
+        return 2
+    }
     let session:u8=0
     let frame=std.bytes.Bytes.new()
     let chunk=std.bytes.Bytes.with_capacity(16384)

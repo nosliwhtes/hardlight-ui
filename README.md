@@ -6,7 +6,7 @@ Give your coding agent a task in plain English. Hardlight identifies what the us
 
 ![A single coastal scene changes from a sunset harbor to the open sea at night. A draggable seam controls the mix.](docs/assets/showcase.png)
 
-**0.3.0 RC 1** · Linux x86-64 · Native Blood · Hermes Agent, CLI and MCP · No account, model service or background daemon
+**0.3.0 RC 2** · Linux x86-64 · Native Blood · Hermes Agent, CLI and MCP · No account, model service or background daemon
 
 [Try the cases](docs/cases.md) · [Install and roll back](INSTALL.md) · [Measure the difference](docs/verification.md) · [Read the source](engine/rehearse.blood)
 
@@ -59,6 +59,8 @@ For another coding agent, point its local stdio MCP client at `/absolute/path/to
 ## What earns trust
 
 Hardlight separates what a reference shows, what it proposes, what its model predicts and what you actually observed. The offline release carries **120 original, source-linked notes**. An optional, separately authorized local index provides access to the pinned catalog of **2,475 clips and 503 summaries**. Hardlight neither downloads the media nor pretends to have watched every clip. [Coverage, attribution and limits](docs/fieldwork.md)
+
+Existing Python callers can keep importing `make_direction`, `get_reference`, `inspect_project`, `check_contrast` and `analyze_navigation` from their original modules on the supported Linux target. A damaged tool declaration stops registration rather than exposing a partial set. See [recovery checks](INSTALL.md#recovery-checks).
 
 The [matched comparison](docs/verification.md) includes startup, first and repeated Hermes calls, memory, rejected inputs and the original Python control. The native executable needs no Python. The Hermes registration uses Python and `ctypes`. The browser uses JavaScript bindings and compiled Blood WebAssembly. The optional local capture command needs Playwright and an installed Chromium. No Python design fallback runs.
 

@@ -2,9 +2,12 @@
 
 import ctypes as c
 from functools import lru_cache
+import hashlib
 import json
+import os
 from pathlib import Path
 import platform
+import stat
 import sys
 
 PACKAGE = Path(__file__).resolve().parent
@@ -12,6 +15,33 @@ PACKAGE = Path(__file__).resolve().parent
 # generic site-packages/bin or borrow an unrelated package's native library.
 ROOT = PACKAGE.parent if (PACKAGE.parent / "plugin.yaml").is_file() and not (PACKAGE / "data").is_dir() else PACKAGE
 _REQUIRED = 3
+
+# The exact UTF-8 declaration also serves a clean, uncompiled Hermes checkout.
+# Detect damaged or mixed release inputs before trusting a name or registering a
+# single callback. Not a signature: verify the complete package independently.
+_SCHEMA_SHA256 = "ffb98337e5140c0ec3ef76708267213105d7894f51847ab3e35823f926945d3a"
+_SCHEMA_LIMIT = 131072
+
+
+def tool_schemas(root=ROOT):
+    """Read one bounded, regular file without following a data directory or file link."""
+    repair = "Hardlight UI cannot verify data/tools.json. Restore the complete matching release and reload the plugin."
+    try:
+        directory = os.open(root / "data", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            fd = os.open("tools.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        finally:
+            os.close(directory)
+        with os.fdopen(fd, "rb") as handle:
+            info = os.fstat(handle.fileno())
+            if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= _SCHEMA_LIMIT:
+                raise RuntimeError(repair)
+            data = handle.read(_SCHEMA_LIMIT + 1)
+        if len(data) != info.st_size or hashlib.sha256(data).hexdigest() != _SCHEMA_SHA256:
+            raise RuntimeError(repair)
+        return json.loads(data)
+    except (AttributeError, OSError, ValueError, RecursionError) as error:
+        raise RuntimeError(repair) from error
 
 
 @lru_cache(maxsize=1)

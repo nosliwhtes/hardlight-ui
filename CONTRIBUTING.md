@@ -24,6 +24,10 @@ Use pytest 9, packaging, Ruff and a suitable installed browser for the optional 
 
 The native integration test requires the real Hermes loader and a separate isolated `HOME` and `HERMES_HOME`. Never point tests at a production user directory. Run it with the Hermes interpreter, `HERMES_SOURCE` and `PYTHONPATH` pointing at the matching source, and pytest 9 available. Verify source and final extracted-package behavior separately. See [verification](docs/verification.md).
 
+## Change a tool declaration
+
+Treat `data/tools.json` as a versioned interface. Keep LF line endings. Validate the new schemas, intended names and required arguments against the manifest and old callers first. After review, derive the SHA-256, byte count and standard ZIP CRC-32 of the exact file. Update the CPython resource pin in `hardlight/_abi.py` and the Blood MCP pin and shape check in `engine/mcp.blood`. They detect accidental damage in different hosts; neither replaces release provenance. Test `validation/test_registration_integrity.py`, native discovery, a fresh build, malformed packets, an incompatible declaration, restore and repeated registration. Never update pins simply to turn a failure green.
+
 ## Add an interaction
 
 Start with a new failure and the nearest case that should not trigger it. Preserve the original validation sets. Put public evidence in your own words and identify an exact source. Do not copy snippets, images, prompts or media. Label a guide as a guide. Give your competing rule a deterministic witness or report the limit. Reject a change that turns a missing observation into a pass. If the evidence count changes, update resource validation, tests and notes together.

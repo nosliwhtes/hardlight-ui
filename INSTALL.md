@@ -1,6 +1,6 @@
 # Install, upgrade and roll back
 
-**Hardlight UI 0.3.0 RC 1 · Linux x86-64.** Start with the standalone Studio. Nothing in this package installs itself, enables tools, downloads a model or changes a Hermes profile.
+**Hardlight UI 0.3.0 RC 2 · Linux x86-64.** Start with the standalone Studio. Nothing in this package installs itself, enables tools, downloads a model or changes a Hermes profile.
 
 ## 1. Pick a starting point
 
@@ -14,6 +14,8 @@
 
 Verify the relevant line in `SHA256SUMS` before extracting. If you downloaded all the listed files together, run `sha256sum --strict -c SHA256SUMS` from that directory. A digest checks consistency, not publisher identity. For an unfamiliar binary, prefer a build from reviewed source. Never accept unexpected executable files or skip a host warning.
 
+The standalone text skill retains its cross-platform reading instructions. The native plugin and the proposed Market listing target Linux only. The numeric Hermes manifest version, Python compatibility version and skill version identify the `0.3.0` line. `bin/hardlight --version` reports the candidate channel separately. The Python distribution identifies this prerelease as `0.3.0rc2`, and `hardlight.__release__` returns `0.3.0-rc.2`. Always compare the source commit and package digest, not just `0.3.0`.
+
 From the extracted Linux archive:
 
 ```sh
@@ -24,7 +26,7 @@ bin/hardlight rehearse 'Help me pick a sound for tonight.' --cue
 bin/hardlight review --input examples/rehearsals/rejected.json
 ```
 
-Look for `0.3.0`, `rc.1`, `Blood`, then a `listen` hypothesis and a `revise` verdict. For a successful command, check `ok` as well as the actual result. The JSON CLI uses exit 1 for rejected requests. The `mcp` transport has its own framing and usage errors.
+Look for `0.3.0`, `rc.2`, `Blood`, then a `listen` hypothesis and a `revise` verdict. For a successful command, check `ok` as well as the actual result. The JSON CLI uses exit 1 for rejected requests. The `mcp` transport has its own framing and usage errors.
 
 ## 2. Build from source
 
@@ -86,6 +88,12 @@ hermes plugins enable hardlight-ui --no-allow-tool-override
 
 Open a fresh session in that profile. Verify the skill `hardlight-ui:frontend-design`, all five tools, a rehearsal and a malformed contrast call. Expect `listen` for the Soundings prompt and `ok: false` for `pairs: []`. Some command routers do not expose `/hardlight`. Use the tools directly in that case. A running process can cache the old library, command handlers and prompt. Do not hot-swap a shared object in a running host.
 
+### Recovery checks
+
+A missing or altered `data/tools.json` must stop registration before the first tool, skill, command or prompt. The native MCP process exits with code 2 before advertising any tools. Restore the **entire matching, reviewed tree**, verify its checksums and use a fresh process. Do not edit the declarations or disable verification. A library error after registration needs a matching local build. Never reuse an older shared library merely because it loads.
+
+For browser checks, keep the absolute temporary directory short and private. On Linux a long `TMPDIR` can exceed Chromium’s UNIX socket limit before it opens the page. Pick a short directory inside your disposable test area and rerun without changing browser security flags. Some ZIP extractors discard Unix execute bits. Prefer `unzip` on Linux; compare both the digest and the `755` mode of `bin/hardlight` against the release manifest.
+
 ## 4. Local MCP
 
 Use an absolute command and an argument vector, not an interpolated shell string. Replace the example path. Do not add a server entry if the same agent already loads the native plugin.
@@ -102,7 +110,7 @@ Use a new environment running Python 3.10 or later on Linux x86-64. From the dir
 
 ```sh
 python3 -m venv hardlight-env
-hardlight-env/bin/python -m pip install --no-index ./hardlight_ui-0.3.0rc1-py3-none-linux_x86_64.whl
+hardlight-env/bin/python -m pip install --no-index ./hardlight_ui-0.3.0rc2-py3-none-linux_x86_64.whl
 hardlight-env/bin/hardlight query swipe picker --app Bevel
 ```
 

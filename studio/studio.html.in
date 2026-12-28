@@ -73,7 +73,7 @@
  <details class="ref"><summary>Full engine output</summary><div><button id="copy" type="button">Copy JSON</button><pre id="json" tabindex="0"></pre></div></details>
  <p class="help">The embedded engine uses English cues, a curated set of linked examples and a bounded state model. It proposes a design; it cannot witness a person's experience. No background requests. Copy JSON includes your brief and findings.</p>
 </section>
-</main><footer><span>Hardlight UI · 0.3.0 RC 1</span><span id="local">Local demonstration</span></footer>
+</main><footer><span>Hardlight UI · 0.3.0 RC 2</span><span id="local">Local demonstration</span></footer>
 <!-- Original application and compiled runtime notices
 @@LICENSE@@
 @@BLOOD@@
