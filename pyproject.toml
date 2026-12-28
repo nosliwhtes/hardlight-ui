@@ -1,9 +1,9 @@
 # Host metadata and developer extras. No Python runtime installation for Hermes.
-# The opt-in Linux wheel frontend lives in bindings/pyproject.toml.
+# The opt-in native wheel frontend lives in bindings/pyproject.toml.
 [project]
 name = "hardlight-ui"
 version = "0.3.0"
-description = "Native Blood interaction rehearsals with Hermes bindings for Linux x86-64"
+description = "Native Blood interaction rehearsals with Hermes bindings for Linux x86-64 and macOS arm64"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

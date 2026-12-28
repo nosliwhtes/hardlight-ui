@@ -1,4 +1,4 @@
-"""PEP 517 packaging hook for the prebuilt Linux CLI binding, not an engine.
+"""PEP 517 packaging hook for the prebuilt native CLI binding, not an engine.
 
 No compilation or installation on import. Build Blood explicitly with make first.
 """
@@ -9,15 +9,23 @@ import platform
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-WHEEL_NAME = "hardlight_ui-0.3.0-py3-none-linux_x86_64.whl"
 INFO = "hardlight_ui-0.3.0.dist-info/"
+
+
+def native_spec():
+    """Return the one wheel tag and shared library name this host can build."""
+    if sys.platform == "linux" and platform.machine() == "x86_64":
+        return "linux_x86_64", "libhardlight.so"
+    if sys.platform == "darwin" and platform.machine() == "arm64":
+        return "macosx_11_0_arm64", "libhardlight.dylib"
+    raise RuntimeError("Hardlight targets Linux x86-64 and macOS arm64 only.")
 
 
 def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
     from wheel.wheelfile import WheelFile
 
-    if sys.platform != "linux" or platform.machine() != "x86_64":
-        raise RuntimeError("Hardlight targets Linux x86-64 only.")
+    tag, library = native_spec()
+    wheel_name = f"hardlight_ui-0.3.0-py3-none-{tag}.whl"
     os.environ.setdefault("SOURCE_DATE_EPOCH", "1798416000")
     payload = {}
     for suffix in [
@@ -36,7 +44,7 @@ def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
     ]:
         payload["hardlight/" + suffix] = ROOT / "hardlight" / suffix
     for rel in [
-        "bin/libhardlight.so",
+        "bin/" + library,
         "data/atlas.json",
         "data/evidence.json",
         "data/platform-features.json",
@@ -62,18 +70,18 @@ License-Expression: MIT
 License-File: LICENSE
 License-File: BLOOD-LICENSE
 Provides-Extra: browser
-Requires-Dist: playwright>=1.50,<2; extra == "browser" and sys_platform == "linux"
+Requires-Dist: playwright>=1.50,<2; extra == "browser" and (sys_platform == "linux" or sys_platform == "darwin")
 """
-    with WheelFile(Path(wheel_directory) / WHEEL_NAME, "w") as file:
+    with WheelFile(Path(wheel_directory) / wheel_name, "w") as file:
         for name, path in sorted(payload.items()):
             file.writestr(name, path.read_bytes())
         file.writestr(
             INFO + "WHEEL",
-            "Wheel-Version: 1.0\nGenerator: hardlight-ui\nRoot-Is-Purelib: false\nTag: py3-none-linux_x86_64\n",
+            f"Wheel-Version: 1.0\nGenerator: hardlight-ui\nRoot-Is-Purelib: false\nTag: py3-none-{tag}\n",
         )
         file.writestr(INFO + "METADATA", meta)
         file.writestr(INFO + "entry_points.txt", "[console_scripts]\nhardlight = hardlight.cli:main\n")
-    return WHEEL_NAME
+    return wheel_name
 
 
 if __name__ == "__main__":

@@ -7,6 +7,8 @@ import subprocess
 
 import pytest
 
+from hardlight._abi import library_name
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -26,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
     ],
 )
 def test_raw_buffers_and_real_launcher(op, args):
-    lib = c.CDLL(str(ROOT / "bin/libhardlight.so"))
+    lib = c.CDLL(str(ROOT / "bin" / library_name()))
     lib.hl_abi.restype = c.c_uint32
     assert lib.hl_abi() == 3
     fn = lib.hl_call

@@ -1,6 +1,6 @@
 # Two briefs, two different kinds of commitment
 
-Both demos run in one local file. From the Linux package open `examples/studio.html`. From source, run `make studio` first. The source repository excludes compiled WebAssembly.
+Both demos run in one local file. From the Linux package open `examples/studio.html`. From source on Linux, run `make studio` first. Studio stays Linux-only in this release. The source repository excludes compiled WebAssembly.
 
 ## 1. Soundings: “Help me pick a sound for tonight.”
 

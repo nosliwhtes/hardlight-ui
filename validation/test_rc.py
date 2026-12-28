@@ -10,7 +10,7 @@ import sys
 
 import pytest
 
-from hardlight._abi import call, raw
+from hardlight._abi import call, library_name, raw
 from hardlight.brief import design_contract, validate_context, verification_matrix
 from hardlight.direction import make_direction
 from hardlight.inspection import inspect_project
@@ -156,9 +156,10 @@ def test_failure_is_not_an_empty_recommendation(tmp_path):
     index.unlink()
     assert native("query", "swipe", binary=binary)["scope"] == "curated"
     shutil.copytree(ROOT / "hardlight", home / "hardlight")
-    (home / "bin" / "libhardlight.so").unlink()
+    name = library_name()
+    (home / "bin" / name).unlink()
     run = subprocess.run([sys.executable, "-B", "-m", "hardlight", "styles"], cwd=home, capture_output=True, timeout=5)
-    assert run.returncode == 1 and "libhardlight.so" in json.loads(run.stdout)["error"]
+    assert run.returncode == 1 and name in json.loads(run.stdout)["error"]
 
 
 def test_scan_and_critique_boundaries(tmp_path):

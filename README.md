@@ -10,6 +10,8 @@ Give your coding agent a task in plain English. Hardlight identifies what the us
 
 [**Download v0.3.0**](https://github.com/nosliwhtes/hardlight-ui/releases/tag/v0.3.0) · [Offline Studio](https://github.com/nosliwhtes/hardlight-ui/releases/download/v0.3.0/Hardlight-Studio.html) · [Linux x86-64 ZIP](https://github.com/nosliwhtes/hardlight-ui/releases/download/v0.3.0/Hardlight-UI-0.3.0-linux-x86_64.zip) · [Checksums](https://github.com/nosliwhtes/hardlight-ui/releases/download/v0.3.0/SHA256SUMS)
 
+macOS arm64 runs the same native engine from a reviewed source build. No macOS release archive ships yet. See [install and roll back](INSTALL.md).
+
 Native Blood · Hermes Agent, CLI and MCP · No account, model service or background daemon
 
 [Try the cases](docs/cases.md) · [Install and roll back](INSTALL.md) · [Measure the difference](docs/verification.md) · [Read the source](engine/rehearse.blood)
@@ -51,7 +53,7 @@ The shortest distinguishing sequence uses `commit → repeat`. Check the request
 Hermes receives a short discovery prompt and a bundled `hardlight-ui:frontend-design` skill. Existing direction calls without `mode` keep the v0.2 worksheet. Use the command handler `/hardlight` where your client supports plugin commands; direct tools work independently of that router.
 
 ```sh
-# From the Linux archive, or after make native
+# From a release archive, or after make native
 bin/hardlight query swipe picker --app Bevel
 bin/hardlight rehearse --input examples/rehearsals/temporary.json
 bin/hardlight review --input examples/rehearsals/rejected.json
@@ -70,7 +72,7 @@ GitHub [Linguist](https://github.com/github-linguist/linguist/blob/main/docs/ove
 
 Hardlight separates what a reference shows, what it proposes, what its model predicts and what you actually observed. The offline release carries **120 original, source-linked notes**. An optional, separately authorized local index provides access to the pinned catalog of **2,475 clips and 503 summaries**. Hardlight neither downloads the media nor pretends to have watched every clip. [Coverage, attribution and limits](docs/fieldwork.md)
 
-Existing Python callers can keep importing `make_direction`, `get_reference`, `inspect_project`, `check_contrast` and `analyze_navigation` from their original modules on the supported Linux target. A damaged tool declaration stops registration rather than exposing a partial set. See [recovery checks](INSTALL.md#recovery-checks).
+Existing Python callers can keep importing `make_direction`, `get_reference`, `inspect_project`, `check_contrast` and `analyze_navigation` from their original modules on Linux x86-64 and macOS arm64. A damaged tool declaration stops registration rather than exposing a partial set. See [recovery checks](INSTALL.md#recovery-checks).
 
 The [matched comparison](docs/verification.md) includes startup, first and repeated Hermes calls, memory, rejected inputs and the original Python control. The native executable needs no Python. The Hermes registration uses Python and `ctypes`. The browser uses JavaScript bindings and compiled Blood WebAssembly. The optional local capture command needs Playwright and an installed Chromium. No Python design fallback runs.
 

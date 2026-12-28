@@ -6,7 +6,15 @@ extern service Locator {
     fn exe(path: std.ffi.CStr, mut dst: [u8]) -> i64 = "readlink"
 }
 
-priv fn location() -> str needs {Locator} {
+// Linux exposes the running executable through /proc. macOS resolves argv0
+// through the filesystem instead. Both paths end at the distribution root.
+priv fn location() -> str needs {Locator, std.sys.Fs, std.sys.Env} {
+    if std.os.macos() {
+        let raw=std.os.argv0_bytes() ?? return ""
+        let filename=try {std.text.from_utf8_slice(raw.view_of())?} catch {std.Malformed{..}=>return ""}
+        let absolute=try {std.path.resolve(filename)?} catch {std.sys.IoError{..}=>return ""}
+        return try {std.path.parent(std.path.parent(absolute)?)?} catch {std.NotFound{}=>return ""}
+    }
     let bytes = std.bytes.Bytes.with_capacity(4096)
     bytes.resize(4096,0)
     let n=Locator.exe(c"/proc/self/exe",mut bytes.slice_mut(0,4096))
@@ -156,7 +164,7 @@ pub fn main() -> u8 needs {std.sys.Host} fails {std.sys.IoError} {
     let args=std.os.args()
     let base=location()
     if !args.is_empty() && args[0]=="mcp" {return mcp(base,args)?}
-    let result=if base.is_empty() { err("Cannot locate this distribution through /proc/self/exe.") }
+    let result=if base.is_empty() { err("Cannot locate this distribution from the running executable.") }
         else if args.len()==1 && args[0]=="--stdio" {
             let input=try { std.sys.Stdio.read_all_bytes(INPUT_LIMIT)? } catch { std.sys.IoError{..} => std.bytes.Bytes.new() }
             let env=read_object(input)

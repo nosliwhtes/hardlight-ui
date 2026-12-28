@@ -6,7 +6,7 @@
 
 Frozen [v0.2.0](https://github.com/nosliwhtes/hardlight-ui/tree/2254efe3ba6df2fa5962cd8ed352b5fad80306d4) supplied the original. A 68-file inventory protected the control. An independent Python oracle imported that tree only. The release keeps all original `tests/` files unchanged. [Measured inputs](evidence/tested-inputs.sha256) identify the source and compiled runtime used for the final measurements. For a local replay, build in a new checkout with an empty compiler cache. Incremental builds can change output hashes even with unchanged source.
 
-Run: 2026-12-28, Linux x86-64, AMD Ryzen 9 9950X3D, glibc 2.39, Blood 0.0.25, Clang 18.1.3, Python 3.14.9 for the control and Hermes. The local installed Hermes distribution metadata reported 1.0.6; the clean host source at `064c0c9df2d1df27a813b5978bcd11fd757dcb2d` reported 1.1.0 through its CLI. The schema floor `>=0.21.0` follows the published version; this run did not exercise every intermediate version. Browser checks used Python 3.11.16, pytest 9.1.1, Playwright 1.64.0 and Chrome 158.0.8127.36.
+Run: 2026-12-28, Linux x86-64, AMD Ryzen 9 9950X3D, glibc 2.39, Blood 0.0.25, Clang 18.1.3, Python 3.14.9 for the control and Hermes. A second run on macOS arm64 with Blood 0.0.25, Clang and Python 3.14.6 built the native CLI and dylib, passed 246 tests with 21 skipped, and installed the macOS wheel in a clean virtual environment. The local installed Hermes distribution metadata reported 1.0.6; the clean host source at `064c0c9df2d1df27a813b5978bcd11fd757dcb2d` reported 1.1.0 through its CLI. The schema floor `>=0.21.0` follows the published version; this run did not exercise every intermediate version. Browser checks used Python 3.11.16, pytest 9.1.1, Playwright 1.64.0 and Chrome 158.0.8127.36.
 
 ## Fresh processes
 
@@ -127,4 +127,4 @@ build/measure /absolute/path/to/python /absolute/path/to/control "$PWD"
 build/score /absolute/path/to/python /absolute/path/to/control "$PWD" /absolute/path/to/new-empty-dir
 ```
 
-The [source and release notes](../CHANGELOG.md) describe compatibility changes. The local proof does not cover publication, public attestations, hosted CI, live-profile activation, other glibc versions, other operating systems, a screen-reader study or production financial behavior.
+The [source and release notes](../CHANGELOG.md) describe compatibility changes. The local proof does not cover publication, public attestations, hosted CI, live-profile activation, other glibc versions, Intel Macs, other operating systems, a screen-reader study or production financial behavior.
