@@ -10,7 +10,9 @@ priv const HOW:str="For frontend requests call hardlight_direction with mode=reh
 
 priv fn rpc_error(id:std.json.Value,code:i64,message:str) -> str {
     let w=std.json.Writer.new(); w.begin_object(); w.field("jsonrpc","2.0")
-    if !id.is_null() {w.field("id",id)}
+    // JSON-RPC 2.0 section 5 requires an explicit null for uncorrelated
+    // errors. Notifications return before this response writer runs.
+    w.field("id",id)
     w.key("error"); w.begin_object(); w.field("code",code)
     if code == -32022 {
         w.field("message","Unsupported protocol version");w.key("data");w.begin_object()
@@ -19,8 +21,18 @@ priv fn rpc_error(id:std.json.Value,code:i64,message:str) -> str {
     w.end_object(); w.end_object(); w.finish()
 }
 
+test "JSON-RPC errors include null for unreadable ids and echo valid ids" {
+    let unbound=parse(rpc_error(.Null,-32700,"Parse error"))
+    assert(has(unbound,"id") && arg(unbound,"id").is_null())
+    assert(has(unbound,"error") && !has(unbound,"result"))
+    let zero=parse(rpc_error(std.json.Value.from_u64(0),-32602,"Invalid params"))
+    assert(num(zero,"id",1)==0)
+    let named=parse(rpc_error(.Str("task"),-32601,"Method not found"))
+    assert(txt(named,"id","")=="task")
+}
+
 priv fn identity(mut w:std.json.Writer,key:str) {
-    w.key(key);w.begin_object();w.field("name","hardlight-ui");w.field("version","$VERSION-rc.2");w.end_object()
+    w.key(key);w.begin_object();w.field("name","hardlight-ui");w.field("version",VERSION);w.end_object()
 }
 
 priv fn server(mut w:std.json.Writer) {

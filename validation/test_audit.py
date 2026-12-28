@@ -32,6 +32,45 @@ def review_path(source, sidecar):
     return msg
 
 
+@pytest.mark.parametrize("fault", ["once", "persistent", "unrelated", "navigation"])
+def test_screenshot_retry_stays_on_one_page(tmp_path, monkeypatch, fault):
+    """Inject only a capture error; require real Chrome PNGs for recovery."""
+    from playwright.async_api import Error, Page
+
+    from hardlight.browser import audit_page
+
+    transient = "Page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot"
+    capture = Page.screenshot
+    attempts = []
+
+    async def intercept(page, **options):
+        attempts.append((page, page.url, options["path"]))
+        if fault == "unrelated":
+            raise Error("unrelated protocol error")
+        if fault == "navigation":
+            await page.goto("about:blank")
+        if len(attempts) == 1 or fault == "persistent":
+            raise Error(transient)
+        return await capture(page, **options)
+
+    monkeypatch.setattr(Page, "screenshot", intercept)
+    source = tmp_path / "index.html"
+    source.write_text("<!doctype html><title>Capture</title><main>A real frame</main>", encoding="utf-8")
+    output = tmp_path / "capture"
+    result = audit_page(str(source), str(output), executable=os.getenv("HARDLIGHT_CHROME"))
+    assert result == json.loads((output / "report.json").read_text())
+    if fault == "once":
+        assert result["ok"], result.get("error")
+        assert len(attempts) == 4 and attempts[0] == attempts[1]
+        assert [c["screenshot_attempts"] for c in result["captures"]] == [2, 1, 1]
+        for view in result["captures"]:
+            assert Path(view["screenshot"]).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    else:
+        assert not result["ok"] and result["status"] == "failed" and not result["captures"]
+        assert len(attempts) == (2 if fault == "persistent" else 1)
+    assert not result["cleanup_errors"]
+
+
 def test_transparent_surface_and_bad_paint_remain_distinct(tmp_path):
     page = tmp_path / "colors.html"
     page.write_text(

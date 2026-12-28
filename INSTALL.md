@@ -1,6 +1,6 @@
 # Install, upgrade and roll back
 
-**Hardlight UI 0.3.0 RC 2 · Linux x86-64.** Start with the standalone Studio. Nothing in this package installs itself, enables tools, downloads a model or changes a Hermes profile.
+**Hardlight UI 0.3.0 · Linux x86-64 with glibc.** Start with the standalone Studio. Nothing in this package installs itself, enables tools, downloads a model or changes a Hermes profile.
 
 ## 1. Pick a starting point
 
@@ -14,7 +14,7 @@
 
 Verify the relevant line in `SHA256SUMS` before extracting. If you downloaded all the listed files together, run `sha256sum --strict -c SHA256SUMS` from that directory. A digest checks consistency, not publisher identity. For an unfamiliar binary, prefer a build from reviewed source. Never accept unexpected executable files or skip a host warning.
 
-The standalone text skill retains its cross-platform reading instructions. The native plugin and the proposed Market listing target Linux only. The numeric Hermes manifest version, Python compatibility version and skill version identify the `0.3.0` line. `bin/hardlight --version` reports the candidate channel separately. The Python distribution identifies this prerelease as `0.3.0rc2`, and `hardlight.__release__` returns `0.3.0-rc.2`. Always compare the source commit and package digest, not just `0.3.0`.
+The standalone text skill supports cross-platform reading. The native plugin targets Linux x86-64 with glibc. The Python wheel, MCP, plugin, CLI and skill now report `0.3.0`. Check for `channel: stable` in the CLI, then verify the full commit and download digest. The earlier candidates shared the numeric plugin version.
 
 From the extracted Linux archive:
 
@@ -26,11 +26,16 @@ bin/hardlight rehearse 'Help me pick a sound for tonight.' --cue
 bin/hardlight review --input examples/rehearsals/rejected.json
 ```
 
-Look for `0.3.0`, `rc.2`, `Blood`, then a `listen` hypothesis and a `revise` verdict. For a successful command, check `ok` as well as the actual result. The JSON CLI uses exit 1 for rejected requests. The `mcp` transport has its own framing and usage errors.
+Look for `0.3.0`, `stable`, `Blood`, then a `listen` hypothesis and a `revise` verdict. For a successful command, check `ok` as well as the actual result. The JSON CLI uses exit 1 for rejected requests. The `mcp` transport has its own framing and usage errors.
 
 ## 2. Build from source
 
-Use a clean, trusted, writable tree in a **new** directory. Do not build inside a live plugin installation. For the review kit, `git clone ./hardlight-ui.bundle reviewed` reconstructs the local Git branch. Verify `git -C reviewed rev-parse HEAD` against the supplied receipt. A normal source checkout works too. Do not use an unverified moving branch for an upgrade.
+Use a clean, trusted, writable tree in a **new** directory. Do not build inside a live plugin installation. Clone the tagged source and compare `HEAD` to the commit on the [release page](https://github.com/nosliwhtes/hardlight-ui/releases/tag/v0.3.0). Do not use an unverified moving branch for an upgrade.
+
+```sh
+git clone --branch v0.3.0 --single-branch https://github.com/nosliwhtes/hardlight-ui.git reviewed
+git -C reviewed rev-parse HEAD
+```
 
 Requirements: Linux x86-64 with glibc, Clang and a working native linker, GNU Make/Bash, Git and [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25). Verify the compiler version. No automatic toolchain installation. Keep `BLOOD_DB` unset. Choose a private cache **outside the checkout**. If an enclosing Git repository would absorb a loose extraction, use the standalone checkout instead.
 
@@ -56,7 +61,7 @@ make studio studio-check
 
 ## 3. Hermes: install from reviewed source
 
-The catalog name and plugin ID remain `hardlight-ui`. The published v0.2.0 pin does **not** fetch this private candidate. Do not use the existing listing as a test of these files. Hermes needs its own prepared environment. A new machine may request dependency preparation. If it lacks approved software or reports a block, stop and resolve the host requirement rather than forcing installation.
+The catalog name and plugin ID remain `hardlight-ui`. A GitHub release does not change the Hermes Market pin. Check `hermes plugins info hardlight-ui` and compare the exact commit before upgrading. Hermes needs its own prepared environment. A new machine may request dependency preparation. If it lacks approved software or reports a block, stop and resolve the host requirement rather than forcing installation.
 
 Use an approved **disposable** Hermes profile with no existing Hardlight entry. Confirm the effective home and stop if it points to a working profile. The commands below assume a verified Git checkout at `$PWD/reviewed` and `HERMES_HOME` already pointing at that disposable profile. Run from its parent directory.
 
@@ -110,7 +115,7 @@ Use a new environment running Python 3.10 or later on Linux x86-64. From the dir
 
 ```sh
 python3 -m venv hardlight-env
-hardlight-env/bin/python -m pip install --no-index ./hardlight_ui-0.3.0rc2-py3-none-linux_x86_64.whl
+hardlight-env/bin/python -m pip install --no-index ./hardlight_ui-0.3.0-py3-none-linux_x86_64.whl
 hardlight-env/bin/hardlight query swipe picker --app Bevel
 ```
 
@@ -119,8 +124,8 @@ From reviewed source, `make wheel PYTHON=/path/to/python` uses `wheel>=0.48,<1`.
 ## 6. Upgrade and rollback
 
 1. Record the original profile, `hermes plugins info hardlight-ui` where available, installer source, exact commit, enablement, local changes, file modes and dependency selection. Preserve a separate, private backup and a working copy of the prior environment. Never copy secrets into a report. The reference for this comparison uses [`2254efe3ba6df2fa5962cd8ed352b5fad80306d4`](https://github.com/nosliwhtes/hardlight-ui/commit/2254efe3ba6df2fa5962cd8ed352b5fad80306d4). Your actual previous pin takes precedence.
-2. Run the candidate side by side in a disposable profile. Compare the same brief and one failed action. Check the new library digest and the real tools. A dirty checkout or unexplained change stops the update. Rebuild after **every** source change in a fresh checkout. A retained untracked `bin/` may otherwise load an old library.
-3. Treat a switch of working profiles or an in-place replacement as a separate deployment decision. This candidate performs neither. After authorization, follow the host's normal admission, scan, dependency consent and refresh procedure. Never place two copies of the same plugin in one profile.
+2. Run the release side by side in a disposable profile. Compare the same brief and one failed action. Check the new library digest and the real tools. A dirty checkout or unexplained change stops the update. Rebuild after **every** source change in a fresh checkout. A retained untracked `bin/` may otherwise load an old library.
+3. Treat a switch of working profiles or an in-place replacement as a separate deployment decision. Hardlight performs neither. After authorization, follow the host's normal admission, scan, dependency consent and refresh procedure. Never place two copies of the same plugin in one profile.
 4. **Side-by-side rollback:** stop using the test profile. In that profile only, run `hermes plugins disable hardlight-ui`. Verify a fresh session no longer offers its command or tools. Return to the untouched original profile; check its recorded pin, enablement and normal tool calls. A v0.2.0 installation does not need Blood.
 5. **If an approved replacement already happened:** quiesce that isolated target, preserve post-update work, and restore its complete known-good backup with the original dependency selection through the supported host process. Alternatively, install the exact prior reviewed source into a fresh profile, disabled first. Check the previous version and dispatch before switching back. Do not overwrite unknown files or remove the backup just because a command returned zero.
 

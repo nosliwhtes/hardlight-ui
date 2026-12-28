@@ -9,15 +9,15 @@ import platform
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-WHEEL_NAME = "hardlight_ui-0.3.0rc2-py3-none-linux_x86_64.whl"
-INFO = "hardlight_ui-0.3.0rc2.dist-info/"
+WHEEL_NAME = "hardlight_ui-0.3.0-py3-none-linux_x86_64.whl"
+INFO = "hardlight_ui-0.3.0.dist-info/"
 
 
 def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
     from wheel.wheelfile import WheelFile
 
     if sys.platform != "linux" or platform.machine() != "x86_64":
-        raise RuntimeError("This RC targets Linux x86-64 only.")
+        raise RuntimeError("Hardlight targets Linux x86-64 only.")
     os.environ.setdefault("SOURCE_DATE_EPOCH", "1798416000")
     payload = {}
     for suffix in [
@@ -55,7 +55,7 @@ def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
             raise RuntimeError(f"Refused incomplete or linked {target}. Run make native in a clean source tree.")
     meta = """Metadata-Version: 2.4
 Name: hardlight-ui
-Version: 0.3.0rc2
+Version: 0.3.0
 Summary: Blood interaction rehearsal and an offline frontend design toolkit
 Requires-Python: >=3.10
 License-Expression: MIT

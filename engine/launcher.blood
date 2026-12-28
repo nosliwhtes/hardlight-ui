@@ -19,7 +19,7 @@ priv fn location() -> str needs {Locator} {
 
 priv fn help() -> str {
     let w = std.json.Writer.new(); w.begin_object(); w.field_bool("ok",true)
-    w.field("version",VERSION); w.field("release","rc.2")
+    w.field("version",VERSION); w.field("release","stable")
     let examples:Vec<str> = ["hardlight rehearse 'Describe a task' [--cue|--full]", "hardlight rehearse --input FILE.json", "hardlight review --input FILE.json [--report REPORT.json]", "hardlight query [words...] [--app NAME] [--section shots|motion|appsites|apps] [--category NAME] [--code ID] [--related-to ID] [--limit N]", "hardlight styles | reference [topic] [--style ID]", "hardlight direction --input FILE.json", "hardlight contrast --pairs FILE.json", "hardlight navigation --input FILE.json", "hardlight inspect ROOT [--max-files N] [--critique]", "hardlight --stdio  (one JSON object with tool and args)", "hardlight mcp [--root /absolute/project]  (optional client-owned pipe)", "python -m hardlight browser TARGET --output-dir DIR [--executable FILE]"]
     w.field("usage",examples)
     w.field("meaning","Exit 0 means analysis completed. Inspect findings and verdict. Browser capture requires the separate Playwright host.")
@@ -78,7 +78,7 @@ pub fn cli(base:str,args:Vec<str>,in_python:bool) -> str needs {std.sys.Host, st
     let cmd=args[0].clone()
     let n=args.len()
     if in_set(cmd,"--help|-h|help") || (n==2 && in_set(args[1],"--help|-h")) { return help() }
-    if in_set(cmd,"--version|version") && n==1 { return r#"{"ok":true,"version":"0.3.0","channel":"rc.2","engine":"Blood"}"# }
+    if in_set(cmd,"--version|version") && n==1 { return r#"{"ok":true,"version":"0.3.0","channel":"stable","engine":"Blood"}"# }
     if cmd=="styles" && n==1 { return route(base,"reference",parse("{}")) }
     if cmd=="reference" {
         let pos:u64=if n>1 && !args[1].starts_with("--") {2} else {1}
@@ -142,7 +142,7 @@ pub fn cli(base:str,args:Vec<str>,in_python:bool) -> str needs {std.sys.Host, st
 
 pub fn command(base:str, raw:str) -> str needs {std.sys.Host, std.os.Libc, hardlight.paint.LibM} {
     let text=raw.trim()
-    if text=="version" { return "Hardlight UI $VERSION RC 2 · Blood" }
+    if text=="version" { return "Hardlight UI $VERSION · Blood" }
     if text=="styles" { return route(base,"reference",parse("{}")) }
     if text.is_empty() || in_set(text,"help|--help") || (!text.contains(" ") && text.contains("-")) {
         return "Hardlight UI: /hardlight <brief> | help | styles | version. Use hardlight_direction with mode=rehearse for proposals and mode=review for observed evidence. Load hardlight-ui:frontend-design for the workflow."

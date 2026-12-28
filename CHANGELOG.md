@@ -1,14 +1,18 @@
 # Changelog
 
-## 0.3.0 RC 2 · Local candidate · 2026-12-28
+## 0.3.0 · 2026-12-28
+
+**Rehearse the interaction.** Start with a task, find the moment when competing designs diverge and compare the prediction with what happened on screen.
+
+### Release and compatibility
+
+- Ship a native Blood CLI, shared library, offline browser Studio, source package and optional Linux wheel. Keep the five existing Hermes tools and the default v0.2 worksheet.
+- Return `id: null` for uncorrelated JSON-RPC errors. Preserve valid request IDs and keep notifications silent.
+- Upgrade both checkout steps and Python setup to GitHub Actions with native Node.js 24 support. Pin each action to an immutable commit.
 
 - Require all five intact tool declarations before registration. An empty, partial, reordered or modified schema no longer leaves Hermes advertising a command with an incomplete set of tools. MCP also checks the declaration and refuses startup on damage.
 - Identify Linux support in machine-readable metadata. The native runtime still requires x86-64 with glibc. The public source pin excludes all compiled artifacts.
-- Keep the v0.2 direct Python imports on Linux and clarify numeric versus prerelease version markers. Add regression coverage for resource restoration, links, non-regular files and repeat registration. No changes to the design model or the original test suite.
-
-## 0.3.0 RC 1 · Local candidate · 2026-12-28
-
-**Rehearse the interaction.** Start with the user's task, test the point where competing implementations disagree, then review observations from the actual build.
+- Keep the v0.2 direct Python imports on Linux. Add regression coverage for resource restoration, links, non-regular files and repeat registration.
 
 ### Added
 
@@ -28,11 +32,12 @@
 
 - A misspelled legacy field no longer passes as an authorized default. The new protocol discovery response includes private cache scope and zero TTL.
 - A session-only handoff no longer promises a server acknowledgment. A status lookup no longer automatically becomes a payment. A change of fee invalidates approval. A mismatched in-flight ID triggers review.
+- On a transient Chromium frame-capture error, wait for the next frame and try the screenshot once more within the original five-second budget. Never retry navigation. Stop on a page change or a second failure.
 - Escape now cancels the rest of a held pointer gesture. The skip link preserves the current view. Studio renders a limited presentation vocabulary rather than injecting unrestricted markup.
 
 ### Limits
 
-Native target: Linux x86-64 with glibc. Other operating systems no longer have a Python-only engine in this candidate. The independent Studio uses a browser with WebAssembly. English intent rules, partial accessibility evidence and bounded simulations need human review. No hosted CI, marketplace decision, public release or live upgrade accompanies this local build.
+Native target: Linux x86-64 with glibc. For the previous Python-only engine on other platforms, keep [v0.2.0](https://github.com/nosliwhtes/hardlight-ui/releases/tag/v0.2.0). The independent Studio uses a browser with WebAssembly. English intent rules, partial accessibility evidence and bounded simulations need human review. Hermes Market follows a separate review and release process.
 
 See [verification](docs/verification.md), [installation and rollback](INSTALL.md) and [dependencies](THIRD-PARTY.md).
 

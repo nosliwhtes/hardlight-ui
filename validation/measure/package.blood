@@ -1,5 +1,5 @@
 Package {
   name: "measure"
-  version: "0.3.0-rc.2"
+  version: "0.3.0"
   entry: "measure.main"
 }
