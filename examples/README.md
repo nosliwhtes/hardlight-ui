@@ -1,6 +1,8 @@
 # Read the examples as decisions
 
-Open `index.html` locally. All demonstrations use original local HTML/CSS/SVG and vanilla JavaScript. Content is illustrative; Set's edits are session-only. No network assets, paid models or framework build are needed.
+For the new [interaction cases](../docs/cases.md), open `studio.html` from the Linux archive or run `make studio` at the source root. A compiled Blood engine powers Soundings, the transfer simulation and the brief explorer. The [rehearsal inputs](rehearsals/) also run through the CLI.
+
+For the three retained examples, open `index.html` locally. They use local HTML/CSS/SVG and vanilla JavaScript. Set keeps illustrative edits only during the current visit. No network assets, paid models or framework build required.
 
 | Example | Premise | Task to exercise | Deliberate tradeoff |
 | --- | --- | --- | --- |

@@ -1,0 +1,274 @@
+// Rehearsal packets leave authorship with the caller. We keep evidence, design
+// choices, uncertainty, machine predictions and observed outcomes separate.
+namespace hardlight
+
+pub fn grammar(a: std.json.Value, p: Intent, pl: Play) -> str {
+    let explicit = strings(arg(a,"styles"))
+    if !explicit.is_empty() { return explicit[0].clone() }
+    if p.high || p.preserve { return pl.grammar.clone() }
+    let s = p.terms
+    if any(s,"bauhaus|primary shapes|working toy") { return "bauhaus-play" }
+    if any(s,"neobrutalist|brutalist|brutalism|noticeboard|neo brutalist") { return "neo-brutalist" }
+    if any(s,"deco|marquee") { return "deco-geometric" }
+    if any(s,"retro|synth|retro futuristic|oscilloscope|retrofuture") { return "retro-future" }
+    if any(s,"illustrated|illustration|storybook|field guide") { return "illustrated-world" }
+    if any(s,"swiss|international style|ledger|newsprint") { return "swiss-editorial" }
+    if any(s,"organic|handmade|botanical|hand drawn") { return "organic-humanist" }
+    if any(s,"cinema|cinematic|immersive|film reel") { return "cinematic-gallery" }
+    if any(s,"technical|blueprint|3d|exploded|schematic") { return "spatial-technical" }
+    if any(s,"luxury|luxurious|luxe|premium|monograph|fine art") { return "editorial-luxe" }
+    if any(s,"poster|kinetic|type driven|bold typography") { return "kinetic-poster" }
+    if any(s,"quiet|minimal|minimalist|restful|calm|subtle|archival|craft") { return "quiet-craft" }
+    pl.grammar.clone()
+}
+
+priv fn style_record(atlas: std.json.Value,id: str) -> std.json.Value {
+    if atlas.get_view("styles") is .Some(rows) {
+        for i in 0..rows.len() {
+            if rows.at_view(i) is .Some(row) { if txt(row,"id","")==id { return row.to_owned() } }
+        }
+    }
+    .Null
+}
+
+pub fn duration(p: Intent) -> u64 {
+    if p.still { return 0 }
+    if p.keyboard || in_set(p.scene,"progress|access|monitor|write|permission|search|filter|recover") { return 100 }
+    if in_set(p.scene,"present|launch|reward") && !p.preserve { return 260 }
+    if in_set(p.scene,"listen|seek|image|select|reorder|compare") { return 120 }
+    160
+}
+
+priv fn motion(mut w: std.json.Writer,p: Intent, pl: Play) {
+    let ms = duration(p)
+    let suppressed = ms==0
+    w.key("motion"); w.begin_object()
+    w.field("role", if suppressed { "none" } else if ms>200 { "expressive" } else { "functional" })
+    w.field("settle_ms",ms)
+    w.field("curve", if suppressed { "instant" } else if ms>200 { "cubic-bezier(.16,1,.3,1)" } else { "cubic-bezier(.2,0,0,1)" })
+    let why = if p.high { "A result can change after a delay. A status word tied to evidence beats an animated promise." }
+        else if p.scene == "read" { "Constant text position protects the reader’s place." }
+        else if suppressed { "Keep meaning and controls immediate; no decorative travel." }
+        else if ms>200 { "One optional entrance can show the relation between the subject and its label. Never delay entry." }
+        else if p.gesture || in_set(p.scene,"listen|seek|image|reorder|select") { "Follow input 1:1 with no easing. Settle only the selection marker after release." }
+        else { "A local highlight connects the changed value to its control. Keep surrounding content still." }
+    w.field("why",why)
+    w.field("interrupt", if suppressed { pl.cancel.clone() } else { "Cancel stale motion on new input. Recompute from the current display, never from an old timer." })
+    w.field("reduced", "0 ms travel. Swap the label and selected marker in place; keep every action.")
+    w.end_object()
+}
+
+priv fn accent_role(p: Intent) -> str {
+    if p.high { return "Reserve warning color for the consequential verb. Put the outcome in words." }
+    if in_set(p.scene,"monitor|progress|search|filter") { return "Accentuate the current item, not every status. Add a word or shape." }
+    if p.scene=="listen" { return "Color the live mix marker. Mark the kept choice separately with words." }
+    if p.scene=="read" { return "Color links and underline them; keep prose on a uniform surface." }
+    "Reserve the accent for the active choice or destination; mark it with shape or text too."
+}
+
+priv fn visual(mut w: std.json.Writer,p: Intent,pl: Play,st: std.json.Value,a: std.json.Value) {
+    let components = strings(arg(a,"components"))
+    let tokens = arg(a,"tokens")
+    let preserve = p.preserve || !components.is_empty() || tokens.len()>0
+    w.key("visual"); w.begin_object()
+    w.field("authority", if preserve { "retain" } else { "proposal" })
+    w.field("grammar",txt(st,"id",pl.grammar))
+    w.field("type",pl.type_rule)
+    let dense = in_set(p.scene,"monitor|payment|control|filter|search|write|reorder")
+    if !preserve {
+        w.field("type_scale", if dense { "16px body / 22px section / 30px object; tabular data" } else { "17px body / 24px section / clamp(2rem,5vw,4rem) display" })
+        w.field("spacing",if dense { "4px base; 8px within a row, 16px between groups, 32px between tasks." } else { "8px base; 8px within a caption, 24px between choices, 48px before a new section." })
+        if has(st,"palette") { w.field("proposed_colors",arg(st,"palette")) }
+    } else {
+        w.field("spacing", "Use the closest existing row gap; separate decisions by one larger spacing step. No global reset.")
+        if !components.is_empty() { w.field("reuse",components) }
+        if tokens.len()>0 { w.field("bind",tokens) }
+        w.field("constraint","Treat the grammar as a structural lens only. Keep approved components, routes and token roles.")
+    }
+    w.field("color",accent_role(p)); w.field("narrow",pl.narrow)
+    w.field("sources",arg(st,"source_ids"))
+    w.end_object()
+}
+
+pub fn details_error(a: std.json.Value) -> str {
+    let bad = wrong_key(a,"mode|brief|surface|authority|styles|context|limit|fault|evidence|tokens|components|detail")
+    if !bad.is_empty() { return "Unknown rehearsal field: $bad" }
+    let b = txt(a,"brief","")
+    if blank(b) || std.text.char_count(b)>4000 { return "brief must contain 1..4000 characters" }
+    let problem=hardlight.direction.context_error(arg(a,"context"))
+    if !problem.is_empty() {return problem}
+    let m = txt(a,"mode","")
+    if !in_set(m,"rehearse|review") { return "mode must be rehearse or review" }
+    if has(a,"surface") && !in_set(txt(a,"surface",""),"product|reading|commerce|portfolio|marketing") { return "Unknown surface" }
+    if has(a,"authority") && !in_set(txt(a,"authority",""),"greenfield|refinement|extension|redesign") { return "Unknown authority" }
+    if has(a,"detail") && !in_set(txt(a,"detail",""),"cue|brief|full") { return "detail must be cue, brief or full" }
+    if has(a,"fault") && !in_set(txt(a,"fault",""),FAULTS) { return "Unsupported fault. Choose: $FAULTS" }
+    if has(a,"limit") && (num(a,"limit",0)<1 || num(a,"limit",0)>4) { return "limit must be an integer in 1..4" }
+    if has(a,"tokens") {
+        let themes = arg(a,"tokens")
+        if !themes.is_object() || themes.len()==0 || !wrong_key(themes,"canvas|text|accent|space|body|display|focus|motion|danger|surface|radius").is_empty() { return "tokens must map known semantic roles to CSS token names" }
+        if themes is .Object { values, .. } {
+            for i in 0..values.len() {
+                let name = values.get(i).as_str() ?? ""
+                if !name.starts_with("--") || name.len()<3 || name.len()>80 { return "Use a CSS custom property name such as --ink" }
+                for ch in name.chars() { if !(ch>=65 && ch<=90) && !(ch>=97 && ch<=122) && !(ch>=48 && ch<=57) && ch!=45 && ch!=95 { return "Invalid CSS custom property name" } }
+            }
+        }
+    }
+    for k in ["styles","components"] {
+        if !has(a,k) { continue }
+        let items = arg(a,k)
+        let bound: u64 = if k=="styles" {3} else {8}
+        if !items.is_array() || items.len()<1 || items.len()>bound { return "$k requires 1..$bound names" }
+        let seen = Set.new<str>()
+        for i in 0..items.len() {
+            let id = part(items,i).as_str() ?? ""
+            if id.trim().is_empty() || id.len()>120 || !seen.insert(id.clone()) { return "$k requires distinct, nonblank names of at most 120 bytes" }
+        }
+    }
+    if m=="review" && !has(a,"evidence") { return "review requires evidence; supply {} to show the unverified checks" }
+    if m!="review" && has(a,"evidence") { return "Use mode review to compare observations" }
+    if has(a,"evidence") { return evidence_error(arg(a,"evidence")) }
+    ""
+}
+
+priv fn sequences(mut w: std.json.Writer, flow: str, pl: Play, p: Intent) {
+    w.key("interaction"); w.begin_object(); w.field("trigger",pl.input); w.field("anchor",pl.anchor)
+    w.field("preview",pl.preview); w.field("commit",pl.commit); w.field("cancel",pl.cancel)
+    w.field("keyboard",pl.keyboard)
+    w.field("touch", if p.gesture || p.narrow { "Provide an adjacent tap action. Aim for 44 CSS px; release capture on loss or cancellation. Keep vertical scroll available." } else { "Keep targets separate and visible without hover; test touch as well as keys." })
+    w.end_object()
+    w.key("states"); w.begin_object()
+    w.field("loading", if flow=="guarded" { "Keep the reviewed values. Show Pending; prevent a second send." } else if flow=="draft" {"Keep the local draft editable even when the source item cannot load. Do not show a network save indicator."} else if flow=="local" { "Keep working choices available. Disable only an unavailable candidate and name why." } else { "Retain the last usable view with a named progress stage. Ignore older responses." })
+    w.field("empty",pl.empty); w.field("error",pl.error)
+    w.field("success", match flow { "draft" => "Mark the note as an unsent draft beside its record. Reload clears this visit. Offer Edit, not a delivery receipt.", "guarded" => "Show one matched receipt, the reviewed scope and the next safe route.", "request" => "Show a durable acknowledgment linked to the original request.", "route" => "Name the destination and keep the route back.", _ => "Mark the kept value in words. Give a way to revise it." })
+    w.end_object()
+}
+
+priv fn source_trail(mut w: std.json.Writer,p: Intent, full: bool) {
+    w.key("grounding"); w.begin_object()
+    w.field("choice","Task hypothesis from brief + tasks; constraints outrank popularity. Layout, timing and adaptations express proposals, not measured effects.")
+    w.field("references","Open UI · pinned guides or 2 fps frame samples. ~ marks related words. Tags do not prove user outcomes.")
+    w.field("wcag", if p.high {"2.1.1, 2.4.7, 2.5.2, 2.5.7, 2.5.8, 3.3.4, 4.1.3"} else {"1.4.3, 1.4.10, 1.4.11, 2.1.1, 2.4.7, 2.5.7, 2.5.8, 4.1.3"})
+    w.field("standard","https://www.w3.org/TR/WCAG22/")
+    if full {
+        w.field("lenses", "Use the listed grammar ID with hardlight_reference(topic=style) for the linked sources. Inspect composition, then replay the events in the rendered product.")
+        w.field("motion","https://www.w3.org/TR/WCAG22/#animation-from-interactions")
+        w.field("input","https://www.w3.org/WAI/ARIA/apg/patterns/")
+    }
+    w.end_object()
+}
+
+// Map the first operationally consequential finding to the actual job.
+priv fn repair_priority(pl:Play, checks:std.json.Value) -> str {
+    let motion=false
+    let proof=false
+    for i in 0..checks.len() {
+        let rule=txt(part(checks,i),"rule","")
+        if in_set(rule,"pointer-only-control|hover-only-action") {return pl.keyboard.clone()}
+        if rule=="blanket-motion" {motion=true}
+        if rule=="faux-stats" {proof=true}
+    }
+    if proof {return "Replace unsupported claims with a checkable object. ${pl.form}"}
+    if motion {return "Keep ${pl.anchor} stable. ${pl.cancel}"}
+    pl.type_rule.clone()
+}
+
+pub fn design(a: std.json.Value, atlas: std.json.Value, cards: Vec<Card>, local: str, source_checks: std.json.Value) -> str {
+    let issue = details_error(a)
+    if !issue.is_empty() { return err(issue) }
+    if cards.is_empty() { return err("No trusted reference notes. Restore data/evidence.json from the complete distribution.") }
+    let p = interpret(a)
+    if has(a,"components") || has(a,"tokens") { p.preserve = true }
+    let pl = compose(p)
+    for id in strings(arg(a,"styles")) { if style_record(atlas,id).is_null() { return err("Unknown exact style ID: $id") } }
+    let st = style_record(atlas,grammar(a,p,pl))
+    if !st.is_object() || !has(st,"source_ids") || !has(st,"palette") { return err("Invalid or missing visual grammar. Restore the shipped atlas.") }
+    let flow = lifecycle(p)
+    let full = txt(a,"detail","brief")=="full"
+    let fault = txt(a,"fault",default_fault(p))
+    let test_path = witness(flow,fault)
+    let refs = references(p,pl,cards,local,num(a,"limit",2))
+    let w = std.json.Writer.new()
+    w.begin_object(); w.field_bool("ok",true); w.field("version",VERSION)
+    w.field("mode",txt(a,"mode","rehearse")); w.field("brief",compact(txt(a,"brief",""),360))
+    w.key("intent"); w.begin_object(); w.field("scene",p.scene); w.field("job",pl.job)
+    w.field("subject",p.subject); w.field("evidence",p.cues); w.field("inference",if p.uncertain {"clarify"} else {"working hypothesis"})
+    if p.scene=="listen" && pl.families.starts_with("seek|") {w.field("mechanism","seek")}
+    if p.uncertain { w.field("question", question_for(p)) }
+    w.field_bool("high_consequence",p.high); w.field_bool("preserve",p.preserve); w.field("flow",flow)
+    if p.conflict { w.field("conflict",if p.scene=="restricted" { "The explicit read-only boundary takes priority." } else if p.high && p.offline && !p.showy && !p.gesture {"An interrupted reply cannot authorize a second request. Verify the original outcome."} else if p.high { "Verification overrides spectacle and gesture speed." } else if p.transient { "Resolve persistence scope before writing data." } else { "The no-motion path wins over travel." }) }
+    if !p.notes.is_empty() { w.field("constraints",p.notes) }
+    w.end_object()
+    if p.scene=="clarify" {
+        w.field("decision",pl.form); w.field("avoid",pl.rival); w.field("references",refs)
+        w.field("status","insufficient task evidence; defer an implementation verdict")
+        w.end_object(); return std.json.Writer.finish(move w)
+    }
+    if txt(a,"detail","brief")=="cue" && !has(a,"evidence") {
+        w.field("decision",pl.form); w.field("avoid",pl.rival)
+        w.field("anchor",pl.anchor); w.field("commit",pl.commit); w.field("keyboard",pl.keyboard)
+        w.field("grammar",txt(st,"id",pl.grammar)); w.field("proposed_settle_ms",duration(p)); w.field("reduced_ms",0u64)
+        w.field("probe",test_path.events); w.field("watch",test_path.reason)
+        w.key("references"); w.begin_array()
+        for h in refs { w.begin_object(); w.field("code",h.code); w.field("app",h.app); w.field("basis",h.kind); w.field("why",h.match_reason); w.end_object() }
+        w.end_array(); w.field("scope","Model prediction only. Resolve citations by code. Request detail=brief for the complete decision.")
+        w.end_object(); return std.json.Writer.finish(move w)
+    }
+    w.field("decision",pl.form); w.field("alternative",pl.alternative); w.field("avoid",pl.rival)
+    if full && !p.second.is_empty() {
+        let other = p.clone(); other.scene = p.second.clone()
+        w.field("other_reading","If the primary task shifts to ${p.second}: ${compose(other).form} Keep the same risk constraints.")
+    }
+    visual(mut w,p,pl,st,a); motion(mut w,p,pl); sequences(mut w,flow,pl,p)
+    w.field("references",refs)
+    if !local.is_empty() {
+        if adjacent(p,pl,refs,cards,local) is .Some(hit) { w.field("study_next",hit) }
+    }
+    if full {
+        example_kit(mut w,p,pl,st,a,test_path)
+        w.field("rehearsal",test_path)
+        w.key("other_probes"); w.begin_array()
+        for f in FAULTS.split("|") {
+            if f=="none" || f==fault {continue}
+            let challenge=witness(flow,f)
+            if !challenge.found {continue}
+            w.begin_object();w.field("fault",f);w.field("events",challenge.events);w.field("check",challenge.reason);w.end_object()
+        }
+        w.end_array()
+    }
+    else {
+        w.key("rehearsal"); w.begin_object(); w.field("fault",fault); w.field("events",test_path.events)
+        w.field_bool("found",test_path.found); w.field("reason",test_path.reason)
+        if test_path.found { w.field("expected",test_path.expected); w.field("counterexample",test_path.counterexample) }
+        w.end_object()
+    }
+    if has(a,"evidence") {
+        let e = arg(a,"evidence")
+        let result = review(p,pl,e,duration(p))
+        if has(e,"source") {
+            if !source_checks.is_array() { return err("Source critique did not complete") }
+            if source_checks.len()>0 {
+                result.verdict="revise"
+                w.field("repair_first",repair_priority(pl,source_checks))
+            }
+            w.field("source_findings",source_checks)
+        }
+        w.field("review",result)
+    } else { w.field("status","model prediction · implementation not tested") }
+    if full {
+        let seq = match flow { "draft"=>"edit|interrupt|fail|retry|commit|reload", "guarded" => "review|commit|repeat|timeout|check|ack", "request" => "edit|commit|fail|retry|commit|ack", "route" => "load|loaded|open|back", _ => "preview|cancel|preview|pick|undo" }.split("|")
+        w.field("example_events",seq); w.field("predicted_states",path_for(flow,seq))
+        w.field("verify", "Run the same task at narrow and wide widths, keyboard-only, touch, reduced motion and forced colors. Capture input, committed state, request count and return focus. Report exceptions rather than guessing.")
+        if has(a,"context") { w.field("supplied_context",arg(a,"context")) }
+    }
+    source_trail(mut w,p,full)
+    w.end_object(); std.json.Writer.finish(move w)
+}
+
+test "preserve caller components and avoid silent invalid input" {
+    assert(details_error(parse(r#"{"mode":"rehearse","brief":"select","tokens":{"text":"--ink"},"components":["ItemRow"]}"#)).is_empty())
+    assert(!details_error(parse(r#"{"mode":"rehearse","brief":"select","tokens":{"text":"color:red"}}"#)).is_empty())
+    assert(!details_error(parse(r#"{"mode":"review","brief":"select"}"#)).is_empty())
+    assert(!details_error(parse(r#"{"mode":"review","brief":"select","evidence":{"bogus":true}}"#)).is_empty())
+}

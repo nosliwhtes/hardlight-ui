@@ -1,0 +1,133 @@
+// One wire format for the host ABI, the CLI, tests and the browser build.
+namespace hardlight
+
+pub const VERSION: str = "0.3.0"
+pub const REV: str = "9cb21bdeb84792eefdb07a08a99145890113c048"
+pub const INPUT_LIMIT: u64 = 2097152
+
+pub fn blank(s:str) -> bool {
+    for cp in s.chars() { if !(cp>=28 && cp<=31) && !std.text.is_whitespace(cp) { return false } }
+    true
+}
+
+pub fn parse(s: str) -> std.json.Value {
+    try { std.json.decode_value_bytes(s, 32)? } catch { std.json.Bad{..} => std.json.Value.Null }
+}
+
+pub fn arg(o: std.json.Value, key: str) -> std.json.Value {
+    o.get(key) ?? std.json.Value.Null
+}
+
+pub fn has(o: std.json.Value, key: str) -> bool { o.get_view(key).is_some() }
+
+pub fn txt(o: std.json.Value, key: str, fallback: str) -> str {
+    if o.get_view(key) is .Some(v) { return v.as_str() ?? fallback.clone() }
+    fallback.clone()
+}
+
+pub fn flag(o: std.json.Value, key: str) -> bool {
+    if o.get_view(key) is .Some(v) { return v.as_bool() ?? false }
+    false
+}
+
+pub fn num(o: std.json.Value, key: str, fallback: u64) -> u64 {
+    if o.get_view(key) is .Some(v) { return v.as_u64() ?? fallback }
+    fallback
+}
+
+pub fn part(a: std.json.Value, i: u64) -> std.json.Value {
+    a.at(i) ?? std.json.Value.Null
+}
+
+pub fn strings(a: std.json.Value) -> Vec<str> {
+    let out = Vec.new<str>()
+    if a is .List(items) {
+        for i in 0..items.len() {
+            if items.get(i).as_str() is .Some(s) { out.push(s.clone()) }
+        }
+    }
+    out
+}
+
+pub fn compact(s: str, n: u64) -> str {
+    if s.len() <= n { return s.clone() }
+    let cut = s.floor_char_boundary(n)
+    "${s[0..cut]}…"
+}
+
+pub fn err(message: str) -> str {
+    let w = std.json.Writer.new()
+    w.begin_object()
+    w.field_bool("ok", false)
+    w.field("error", message)
+    w.end_object()
+    std.json.Writer.finish(move w)
+}
+
+pub fn in_set(key: str, delimited: str) -> bool {
+    !key.is_empty() && !key.contains("|") && "|$delimited|".contains("|$key|")
+}
+
+// Host dictionaries cannot represent duplicate fields. Reject ambiguity at the raw edge too.
+pub fn sane(v: std.json.Value) -> bool {
+    if v is .Object { keys, values } {
+        if keys.len() > 512 { return false }
+        let seen = Set.new<str>()
+        for i in 0..keys.len() {
+            if !seen.insert(keys.get(i).clone()) || !sane(values.get(i)) { return false }
+        }
+    }
+    if v is .List(items) {
+        if items.len() > 20000 { return false }
+        for i in 0..items.len() { if !sane(items.get(i)) { return false } }
+    }
+    true
+}
+
+pub fn wrong_key(v: std.json.Value, fields: str) -> str {
+    if v is .Object { keys, .. } {
+        for i in 0..keys.len() {
+            let k = keys.get(i)
+            if k.is_empty() { return "(empty)" }
+            if !in_set(k, fields) { return compact(k, 100) }
+        }
+    }
+    ""
+}
+
+pub fn read_object(b: [u8]) -> std.json.Value {
+    if b.len() == 0 || b.len() > INPUT_LIMIT { return .Null }
+    let parser = std.json.Pull.with_surrogates(b, .Reject)
+    let valid = try { parser.skip_value()?; parser.at_end() } catch { std.json.Bad{..} => false }
+    if !valid { return .Null }
+    let v = try { std.json.decode_value_bytes(b, 32)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    if !v.is_object() || !sane(v) { return .Null }
+    v
+}
+
+pub fn copy_out(s: str, mut out: [u8]) -> u64 {
+    if s.len() <= out.len() {
+        for i in 0..s.len() { out[i] = s.byte(i) }
+    }
+    s.len()
+}
+
+test "request identity and strict JSON" {
+    assert(read_object(r#"{"㊟":"x"}"#).is_object())
+    assert(read_object(r#"{"a":2,"a":3}"#).is_null())
+    assert(read_object(r#"{"x":[{"a":2,"a":3}]}"#).is_null())
+    assert(read_object(r#"{"x":"\uD800"}"#).is_null())
+    assert(read_object("{}{}").is_null())
+    assert(!in_set("a|b", "a|b"))
+    assert(compact("a€b", 2) == "a…")
+}
+pub fn code_ok(code: str) -> bool {
+    if code.len()!=10 { return false }
+    for c in code.chars() { if c < 48 || c > 57 { return false } }
+    true
+}
+pub fn slug_ok(slug: str) -> bool {
+    if slug.is_empty() || slug.len()>112 { return false }
+    for c in slug.chars() { if c != 45 && !(c >= 48 && c <= 57) && !(c >= 97 && c <= 122) { return false } }
+    true
+}

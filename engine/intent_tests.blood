@@ -1,0 +1,14 @@
+namespace hardlight
+
+test "different jobs with shared nouns and explicit overrides" {
+    assert(interpret(parse(r#"{"brief":"Help me pick a sound for tonight."}"#)).scene == "listen")
+    assert(interpret(parse(r#"{"brief":"Make it pop."}"#)).scene == "clarify")
+    assert(interpret(parse(r#"{"brief":"Timeline for incident response and evidence"}"#)).scene == "monitor")
+    assert(interpret(parse(r#"{"brief":"A timeline for my journal essays"}"#)).scene == "read")
+    let p = interpret(parse(r#"{"brief":"Build a slick 3D swipe to send money now"}"#))
+    assert(p.scene == "payment" && p.high && p.still)
+    let n = interpret(parse(r#"{"brief":"Do not send money. Only compare plans."}"#))
+    assert(n.scene == "compare" && !n.high)
+    let k = interpret(parse(r#"{"brief":"Make choosing a new date easy for travel","context":{"constraints":["No motion","Don't change our palette"]}}"#))
+    assert(k.still && k.preserve)
+}

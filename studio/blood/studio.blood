@@ -1,0 +1,250 @@
+// Browser foreign-function boundary: input bytes and caller-owned output slices.
+// UI decisions live here, not in a second JavaScript implementation.
+namespace hardlight.studio
+
+priv fn escape(s:str) -> str {
+    let visible=""
+    for cp in s.chars() {
+        if (cp<32 && cp!=9 && cp!=10 && cp!=13) || cp==65534 || cp==65535 {visible.push("�")} else {std.text.push_char(mut visible,cp)}
+    }
+    visible.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&#39;")
+}
+priv fn text(o:std.json.Value,key:str) -> str { escape(hardlight.txt(o,key,"")) }
+priv fn fld(o:std.json.Value,key:str) -> std.json.Value { hardlight.arg(o,key) }
+
+@derive(std.Json)
+priv struct Mix { value:u64, origin:u64, dragging:bool, saved:u64, message:str, summary:str, status:str, sea:u64, left:f64, right:f64 }
+
+priv fn mix_event(a:std.json.Value) -> Mix {
+    let action = hardlight.txt(a,"action","")
+    let current = fld(a,"model")
+    let value = std.num.min(100,hardlight.num(current,"value",54))
+    let origin = std.num.min(100,hardlight.num(current,"origin",54))
+    let saved = std.num.min(101,hardlight.num(current,"saved",101))
+    let dragging = hardlight.flag(current,"dragging")
+    let message = ""
+    if action=="begin" && !dragging { origin=value; dragging=true }
+    if action=="slide" && !dragging { origin=value; dragging=true }
+    if action=="slide" || action=="preset" { value=std.num.min(100,hardlight.num(a,"value",value)) }
+    if action=="preset" { origin=value; dragging=false }
+    if action=="end" { dragging=false }
+    if action=="cancel" {
+        if dragging { value=origin; message="Preview canceled." }
+        else { value=if saved<=100 {saved} else {54}; origin=value; message="Balance restored." }
+        dragging=false
+    }
+    if action=="leave" && dragging { value=origin; dragging=false }
+    if action=="save" && !dragging { saved=value; origin=value; message="Choice updated." }
+    if action=="recall" && saved<=100 { value=saved; origin=value; dragging=false; message="Kept balance restored." }
+    let sea=100-value
+    let summary = "$value% Harbor, $sea% Open sea"
+    let status = if saved>100 { "Preview only. Keep a mix for this tab until reload." } else if value==saved { "Kept for this visit · $saved% Harbor / ${100-saved}% Open sea" } else { "Preview only · kept mix $saved% Harbor / ${100-saved}% Open sea" }
+    Mix {value,origin,dragging,saved,message,summary,status,sea,left:std.f64.sqrt(value.to_f64()/100.0),right:std.f64.sqrt(sea.to_f64()/100.0)}
+}
+
+@export("hl_mix") pub fn mix(input:[u8],mut out:[u8]) -> u64 {
+    hardlight.copy_out(std.json.encode(mix_event(hardlight.read_object(input))),mut out)
+}
+
+priv fn money_status(t:hardlight.State) -> (str,str) {
+    match t.stage {
+        "ready" => ("Check the details", "No request yet. Review the recipient and the full amount first."),
+        "review" => ("Ready to confirm?", "Confirm only if the total and recipient match. Cancel returns to the draft."),
+        "draft" => ("The fee changed", "The previous review no longer applies. Review the updated total before confirming."),
+        "pending" => ("Waiting for a receipt", "The request left this screen. Try a double tap or interrupt the reply."),
+        "unknown" => ("Outcome unknown", "The reply never arrived. Check the original request instead of sending it again."),
+        "checking" => ("Checking the same ID", "Status lookup only. Simulate the receipt arriving, or a confirmed decline."),
+        "error" => ("Transfer declined", "No money moved. Details retained. Review them before trying again."),
+        "success" => ("Receipt confirmed", "The simulated receipt matches the request. No second transfer needed."),
+        _ => ("Review needed", "Reset the drill to start over.")
+    }
+}
+
+priv fn money(events:Vec<str>) -> str {
+    let a=hardlight.State {}
+    let b=hardlight.State {}
+    let log = ""
+    let n:u64=0
+    let fee=false
+    for e in events {
+        if !hardlight.in_set(e,"review|edit|commit|repeat|timeout|check|retry|ack|decline|cancel|tick") || n>=64 { return hardlight.err("Reset this drill to continue.") }
+        n+=1
+        if e=="edit" && a.stage=="review" {fee=!fee}
+        a=hardlight.advance(a,"guarded",e,"none")
+        b=hardlight.advance(b,"guarded",e,"blind-retry")
+        log.push("<li><span>${escape(e)}</span><b>${escape(a.stage)}</b><span>${a.requests} / ${b.requests}</span></li>")
+    }
+    let buttons = match a.stage {
+        "ready" => "review:Review transfer",
+        "draft" => "review:Review new total",
+        "review" => "commit:Confirm simulation|edit:Simulate fee change|cancel:Cancel",
+        "pending" => "timeout:Lose the reply|repeat:Double tap|ack:Receive receipt|cancel:Try to cancel",
+        "unknown" => "check:Check status|retry:Simulate blind retry",
+        "checking" => "ack:Match receipt|decline:Receive decline",
+        "error" => "retry:Review again",
+        _ => ""
+    }
+    let controls=""
+    if !buttons.is_empty() && n<64 {
+        for item in buttons.split("|") {
+            let pair=item.split(":")
+            controls.push("<button type='button' data-event='${pair[0]}'>${pair[1]}</button>")
+        }
+    }
+    if n>0 { controls.push("<button type='button' data-event='reset'>Reset drill</button>") }
+    let state=money_status(a)
+    let tip = if n>=64 { "Trace limit reached. Reset the simulation to start a new trial." }
+        else if n>0 && events[n-1]=="cancel" && a.pending { "A cancel attempt cannot recall a request. Wait for a verified result or check the original ID." }
+        else if n>0 && events[n-1]=="cancel" {"Review canceled. No new request. Check the details before another review."}
+        else if a.stage=="draft" { "A change to the cost invalidates approval. The new total needs a fresh review." }
+        else if b.requests>a.requests { "Blind retry issued ${b.requests} requests. The guarded version issued ${a.requests}. A timeout never proves failure." }
+        else if a.stage=="unknown" { "Simulate a blind retry to compare request counts. Check status resolves the original ID." }
+        else if n>0 && events[n-1]=="repeat" { "Repeated input changed neither request count. Now try losing the reply." }
+        else if a.stage=="success" { "A receipt, not a timer, changed the outcome." }
+        else { "Run the same inputs through both rules. Lose a reply to see where they diverge." }
+    let w=std.json.Writer.new(); w.begin_object(); w.field_bool("ok",true); w.field("stage",a.stage); w.field("title",state.0); w.field("body",state.1)
+    w.field("total",if fee {"$$48.80"} else {"$$48.00"});w.field("fee",if fee {"Fee $$0.80"} else {"Fee $$0.00"})
+    w.field("id",if a.requests==0 {"Not sent"} else {if a.requests<10 {"DEMO-00${a.requests}"} else {"DEMO-0${a.requests}"}}); w.field("count",a.requests); w.field("other",b.requests)
+    w.field("controls",controls); w.field("tip",tip); w.field("log",log); w.end_object(); std.json.Writer.finish(move w)
+}
+
+@export("hl_transfer") pub fn transfer(input:[u8],mut out:[u8]) -> u64 {
+    let a = hardlight.read_object(input)
+    hardlight.copy_out(money(hardlight.strings(fld(a,"events"))),mut out)
+}
+
+@export("hl_plan") pub fn plan(input:[u8],atlas:[u8],notes:[u8],mut out:[u8]) -> u64 {
+    let a = parse_trace(hardlight.read_object(input))
+    if !a.is_object() {return hardlight.copy_out(hardlight.err("Use a JSON array of observed steps with unique fields. Leave the trace empty for a source-only review."),mut out)}
+    let data=std.json.decode_value_bytes(atlas,24) ?? return hardlight.copy_out(hardlight.err("Invalid embedded atlas"),mut out)
+    let guide=std.text.from_utf8_slice(notes) ?? return hardlight.copy_out(hardlight.err("Invalid embedded notes"),mut out)
+    let cards=hardlight.get_cards(guide)
+    let ev=fld(a,"evidence")
+    if hardlight.has(a,"mode") {
+        let invalid=hardlight.details_error(a)
+        if !invalid.is_empty() {return hardlight.copy_out(hardlight.err(invalid),mut out)}
+    }
+    let findings=if hardlight.has(ev,"source") {hardlight.parse(hardlight.critique.examine("snippet.html",hardlight.txt(ev,"source","")))} else {std.json.Value.Null}
+    let result=if hardlight.has(a,"mode") { hardlight.design(a,data,cards,"",findings) } else { hardlight.discover(a,cards,"") }
+    hardlight.copy_out(result,mut out)
+}
+
+priv fn paragraph(key:str,s:str) -> str {
+    if s.is_empty() { return "" }
+    "<p><strong>$key</strong> $s</p>"
+}
+
+priv fn footnotes(refs:std.json.Value) -> str {
+    let html=""
+    for i in 0..std.num.min(refs.len(),8) {
+        let r=hardlight.part(refs,i)
+        let code=text(r,"code")
+        if !hardlight.code_ok(code) { continue }
+        let hdr = if hardlight.txt(r,"kind","")=="sampled-frames" {"Sampled at 2 fps"} else {"Guide evidence"}
+        let matched=text(r,"match_reason")
+        let place = if hardlight.flag(r,"inferred") { " (inferred name)" } else { "" }
+        html.push("<details class='ref'><summary><span>${text(r,"app")}$place</span><span class='id'>$code</span></summary><div><small>$hdr · $matched</small><p>${text(r,"basis")}</p>${paragraph("Adapt.",text(r,"adapt"))}${paragraph("Leave out.",text(r,"reject"))}<a target='_blank' rel='noreferrer noopener' href='https://github.com/21ar/open-ui/blob/${hardlight.REV}/guides/references/$code/DESIGN.md'>Source guide ↗</a></div></details>")
+    }
+    html
+}
+
+priv fn differences(packet:std.json.Value) -> str {
+    let probe=fld(packet,"rehearsal")
+    if !hardlight.flag(probe,"found") { return "<p>No divergence in this model within the selected bound.</p>" }
+    let route=hardlight.strings(fld(probe,"events"))
+    let flow=hardlight.txt(fld(packet,"intent"),"flow","")
+    let fault=hardlight.txt(probe,"fault","")
+    let html="<div class='path' role='table' aria-label='Shortest distinguishing trace'><div role='row'><b role='columnheader'>Input</b><b role='columnheader'>Proposed</b><b role='columnheader'>Risky</b></div>"
+    let chosen=hardlight.State {}
+    let risky=hardlight.State {}
+    for act in route {
+        let last=chosen.clone()
+        chosen=hardlight.advance(last,flow,act,"none")
+        risky=hardlight.advance(risky,flow,act,fault)
+        let x=if chosen.requests!=risky.requests { "${chosen.requests} sent" } else if chosen.kept!=risky.kept { "restored" } else if chosen.shown!=risky.shown { "current" } else { chosen.stage.clone() }
+        let y=if chosen.requests!=risky.requests { "${risky.requests} sent" } else if chosen.kept!=risky.kept { "changed" } else if chosen.shown!=risky.shown { "overwritten" } else { risky.stage.clone() }
+        html.push("<div role='row'><span role='cell'>${escape(act)}</span><span role='cell'>${escape(x)}</span><span role='cell'>${escape(y)}</span></div>")
+    }
+    html.push("</div><p>${text(probe,"reason")}</p>")
+    html
+}
+
+priv fn judgment(packet:std.json.Value) -> str {
+    let review=fld(packet,"review")
+    if !review.is_object() {return ""}
+    let verdict=text(review,"verdict")
+    let label=if verdict=="revise" {"Revisit this version"} else if verdict=="unverified" {"No observed task evidence"} else {"Partial evidence only"}
+    let html="<section class='judgment'><h3>$label</h3>"
+    if hardlight.has(packet,"repair_first") {html.push(paragraph("Start here.",text(packet,"repair_first")))}
+    let issues=fld(review,"blockers")
+    for i in 0..issues.len() {
+        let item=hardlight.part(issues,i)
+        html.push(paragraph("${text(item,"check")}.","${text(item,"observed")}. ${text(item,"change")}"))
+    }
+    let findings=fld(packet,"source_findings")
+    for j in 0..findings.len() {
+        let item=hardlight.part(findings,j)
+        html.push("<p class='flag'><span class='loc'>Line ${hardlight.num(item,"line",0)}</span><span><b>${text(item,"evidence")}</b> ${text(item,"recovery")}</span></p>")
+    }
+    let missing=fld(review,"unverified").len()
+    html.push("<p>$missing checks still need evidence. This review uses your observations and source clues, not a live usability test.</p></section>")
+    html
+}
+
+priv fn card(packet:std.json.Value,side:bool) -> str {
+    if !hardlight.flag(packet,"ok") { return "<p role='alert'>${text(packet,"error")}</p>" }
+    let refs = fld(packet,"references")
+    let intent = fld(packet,"intent")
+    let scene = text(intent,"scene")
+    if scene=="clarify" { return "<h2>${text(intent,"question")}</h2><p>${text(packet,"decision")}</p><p>No pattern selected yet.</p>" }
+    let motion=fld(packet,"motion")
+    let inter=fld(packet,"interaction")
+    let states=fld(packet,"states")
+    let visual=fld(packet,"visual")
+    let snip=if scene=="listen" {"Play starts on purpose. Dragging changes the preview, never the mix you kept."} else {"A 3D checkmark could suggest success before a receipt arrives. Keep the total and request ID in sight instead."}
+    let html = if side { "<p class='aside-lead'>$snip</p>" } else { "<span class='kicker'>Working hypothesis · ${escape(scene)}</span><h2>${text(intent,"job")}</h2><p class='lead'>${text(packet,"decision")}</p>" }
+    if !side {
+        html.push(judgment(packet))
+        let parts=hardlight.strings(fld(visual,"reuse"))
+        let token=text(fld(visual,"bind"),"text")
+        if !parts.is_empty() {html.push(paragraph("Reuse.",escape(std.text.join(parts,", "))))}
+        if !token.is_empty() {html.push(paragraph("Text token.",token))}
+        if hardlight.has(intent,"question") { html.push(paragraph("Check first.",text(intent,"question"))) }
+        if hardlight.has(intent,"conflict") { html.push(paragraph("Conflict.",text(intent,"conflict"))) }
+        for note in hardlight.strings(fld(intent,"constraints")) { html.push("<p>${escape(note)}</p>") }
+        html.push("<div class='twins'><div><h3>Keep in view</h3><p>${text(inter,"anchor")}</p>${paragraph("Preview.",text(inter,"preview"))}${paragraph("Commit.",text(inter,"commit"))}${paragraph("Cancel.",text(inter,"cancel"))}</div><div><h3>Try to break it</h3>${differences(packet)}</div></div>")
+        html.push("<details class='ref'><summary>Appearance &amp; motion</summary><div>${paragraph("Grammar.",text(visual,"grammar"))}${paragraph("Type.",text(visual,"type"))}${paragraph("Spacing.",text(visual,"spacing"))}${paragraph("Color.",text(visual,"color"))}${paragraph("Narrow.",text(visual,"narrow"))}<p><strong>${hardlight.num(motion,"settle_ms",0)} ms · ${text(motion,"curve")}.</strong> ${text(motion,"why")}</p>${paragraph("Reduced.",text(motion,"reduced"))}</div></details>")
+        html.push("<details class='ref'><summary>Recovery &amp; access</summary><div>${paragraph("Keyboard.",text(inter,"keyboard"))}${paragraph("Touch.",text(inter,"touch"))}${paragraph("Pending.",text(states,"loading"))}${paragraph("Empty.",text(states,"empty"))}${paragraph("Failure.",text(states,"error"))}${paragraph("Success.",text(states,"success"))}</div></details>")
+        let kit=fld(packet,"implementation")
+        if kit.is_object() {
+            let css=if hardlight.has(kit,"css") {"<pre tabindex='0'>${text(kit,"css")}</pre><p>${text(kit,"css_scope")}</p>"} else {""}
+            html.push("<details class='ref seed'><summary>Build this version</summary><div><h3>${text(kit,"bind_to")}</h3><p>${text(kit,"binding")}</p><p>${text(kit,"structure")}</p>${paragraph("Before committing.",text(kit,"before_commit"))}$css</div></details>")
+        }
+        html.push("<details class='ref'><summary>Alternatives</summary><div>${paragraph("Consider.",text(packet,"alternative"))}${paragraph("Avoid.",text(packet,"avoid"))}</div></details>")
+    }
+    html.push("<h3 class='source-label'>References &amp; tradeoffs</h3>${footnotes(refs)}")
+    if side { html.push("<details class='ref'><summary>Test the decision</summary><div>${differences(packet)}${paragraph("Keyboard.",text(inter,"keyboard"))}<p><strong>${hardlight.num(motion,"settle_ms",0)} ms.</strong> ${text(motion,"why")}</p></div></details>") }
+    html
+}
+
+@export("hl_show") pub fn show(input:[u8],side:u32,mut out:[u8]) -> u64 {
+    let data=hardlight.read_object(input)
+    if side==2 {return hardlight.copy_out(options(data),mut out)}
+    hardlight.copy_out(card(data,side==1),mut out)
+}
+
+test "mix preview has a separate undo point; no accidental save while dragging" {
+    let before=mix_event(hardlight.parse(r#"{"action":"slide","value":75}"#))
+    assert(before.value==75 && before.saved==101 && before.origin==54)
+    let next=mix_event(hardlight.parse(r#"{"action":"cancel","model":{"value":70,"origin":35,"saved":25,"dragging":true}}"#))
+    assert(next.value==35 && next.saved==25 && !next.dragging)
+    let nope=mix_event(hardlight.parse(r#"{"action":"save","model":{"value":70,"origin":35,"saved":25,"dragging":true}}"#))
+    assert(nope.saved==25)
+}
+
+test "a retry issued under uncertainty stays an observation, not another send" {
+    let m=hardlight.parse(money("review|commit|timeout|retry|check|ack".split("|")))
+    assert(hardlight.num(m,"count",0)==1 && hardlight.num(m,"other",0)==2)
+    assert(text(m,"stage")=="success")
+    assert(escape("<b>\"'")=="&lt;b&gt;&quot;&#39;")
+}

@@ -1,0 +1,109 @@
+// Two aligned woodcuts. Reuse the terrain and change the weather, sky and ink.
+namespace printer
+
+priv fn toss(mut seed: u64, cap: u64) -> u64 {
+    seed = (seed * 48271) % 2147483647
+    seed % cap
+}
+
+priv fn ridge(mut s: str, mut seed: u64, heights: Vec<i64>, ink: str, step: i64, noise: i64, pine: bool) {
+    let x: i64 = 0
+    let canopy = ""
+    s.push("<path fill='$ink' d='M0 320 ")
+    while x<=1000 {
+        let i = std.num.min((x/100).to_u64(),9)
+        let y = heights[i] + (heights[i+1]-heights[i]) * (x%100)/100 + toss(mut seed,noise.to_u64()).to_i64()
+        s.push("L$x $y ")
+        if pine && y<272 && toss(mut seed,4)!=0 {
+            let h = 5+toss(mut seed,26).to_i64()
+            let b = h/5
+            canopy.push("M$x ${y-h}l$b ${h*3/5}h${-b/2}l$b ${h/2}h${-3*b}l$b ${-h/2}h${-b/2}Z")
+        }
+        x+=step
+    }
+    s.push("L1000 320Z'/><path fill='$ink' d='$canopy'/>")
+}
+
+pub fn coast(night: bool) -> str {
+    let m = if night {"n"} else {"d"}
+    let sky = if night {"#151E3B"} else {"#DF6351"}
+    let air = if night {"#6976A9"} else {"#FFD096"}
+    let haze = if night {"#96ABB9"} else {"#FFDF97"}
+    let sea = if night {"#385D82"} else {"#DB8D68"}
+    let bottom = if night {"#061D33"} else {"#234B54"}
+    let far = if night {"#5B6C92"} else {"#C66C5C"}
+    let mid = if night {"#3A5177"} else {"#885462"}
+    let near = if night {"#1B3555"} else {"#423E52"}
+    let ink = if night {"#0C1E35"} else {"#142E3A"}
+    let light = if night {"#F6EDCA"} else {"#FFF0BE"}
+    let s = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 430' preserveAspectRatio='none' aria-hidden='true'><defs><linearGradient id='h$m' x2='0' y2='1'><stop stop-color='$sky'/><stop offset='.75' stop-color='$air'/><stop offset='1' stop-color='$haze'/></linearGradient><linearGradient id='s$m' x2='.12' y2='1'><stop stop-color='$sea'/><stop offset='1' stop-color='$bottom'/></linearGradient><linearGradient id='beam$m'><stop stop-color='$light' stop-opacity='.34'/><stop offset='1' stop-color='$light' stop-opacity='0'/></linearGradient><filter id='paper$m' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter></defs><path fill='url(#h$m)' d='M0 0h1000v280H0z'/>"
+    let seed:u64 = if night { 2103 } else { 979 }
+    if night {
+        s.push("<g fill='$light'>")
+        for i in 0..170 {
+            let x=toss(mut seed,1000)
+            let y=toss(mut seed,196)
+            if i%17==0 { s.push("<path d='M$x ${y+2}l1-4 1 4 4 1-4 1-1 4-1-4-4-1Z'/>") }
+            else { s.push("<circle opacity='.${toss(mut seed,6)+3}' cx='$x' cy='$y' r='.${toss(mut seed,7)+3}'/>") }
+        }
+        s.push("<path d='M804 57a40 40 0 1 0 37 64A45 45 0 0 1 804 57Z'/></g>")
+    } else {
+        s.push("<circle cx='346' cy='150' r='88' fill='$light'/><g fill='$ink'><path d='M103 85q15-4 24 4 8-11 27-12-18 4-26 17-11-9-25-9M155 108q12-4 20 3 7-9 18-8-12 3-17 12-8-7-21-7M211 74q7-2 11 2 6-6 12-5-8 2-12 9-6-6-11-6'/></g>")
+    }
+    s.push("<g opacity='.43' fill='$air'>")
+    for i in 0..36 {
+        let x = toss(mut seed,1250).to_i64()-210
+        let y = 80+toss(mut seed,137)
+        let d = 60+toss(mut seed,250)
+        if night && y<164 && x>440 { continue }
+        let h:i64 = if i%6==0 {5} else {1}
+        s.push("<path d='M$x $y l${d/3} ${-h} h${d/3} l${d/3} $h Z'/>")
+    }
+    s.push("</g>")
+    seed = 337
+    ridge(mut s,mut seed,[157,176,193,217,231,232,194,170,202,133,105],far,5,8,false)
+    ridge(mut s,mut seed,[178,187,215,226,246,240,227,203,194,157,177],mid,4,7,false)
+    ridge(mut s,mut seed,[178,227,229,248,271,289,260,250,229,185,159],near,4,5,true)
+    s.push("<path fill='url(#s$m)' d='M0 269H1000V430H0z'/>")
+    let shadow=""
+    let shine=""
+    let cuts=""
+    let moon: i64 = if night { 800 } else { 345 }
+    for i in 0..1660 {
+        let x = toss(mut seed,1060).to_i64()-40
+        let d = toss(mut seed,162).to_i64()
+        let y = d + 269
+        let l = 3 + toss(mut seed,(18+d/4).to_u64()).to_i64()
+        let a = if d<66 { 1 } else { 1 + toss(mut seed,3).to_i64() }
+        let dx = x-moon
+        let cut = "M$x $y l${l*2/3} ${-a} ${l/3} $a h${-l}Z"
+        if dx*dx<(d/4+26)*(d/4+26) && i%3!=1 { shine.push(cut) }
+        else if i%5<2 { shadow.push(cut) }
+        else { cuts.push(cut) }
+    }
+    s.push("<path fill='$ink' opacity='.38' d='$shadow'/><path fill='$haze' opacity='.32' d='$cuts'/><path fill='$light' opacity='.83' d='$shine'/>")
+    // Left headland, lantern and keeper's shelter. Both faces of the seam line up.
+    s.push("<g fill='$ink'><path d='M0 217L46 222L81 240 137 234 164 241 202 238 236 247 252 260 277 265 317 287 294 288 302 291 239 291 194 295 178 293 137 302 0 322Z'/><path d='M137 242v-25l25-18 29 17v25zM148 215h-20l32-21 37 21Z'/></g><path fill='$light' d='M144 218h33v19h-33zM179 242l8-79h22l9 80-17-4Z'/><path fill='$near' d='M206 163l-1 78 14 3-10-81ZM187 220h8v20h-8zM191 198h5v8h-5zM153 222h7v8h-7z'/><path fill='$sky' d='M185 182l26 1 2 12-29-2Z'/><path fill='$ink' d='M179 158h38v6h-38zM185 138h26v20h-26zM178 138l20-14 20 14Z'/><path stroke='$ink' stroke-width='2' d='M198 130v-16M180 160v-10h36v10'/><path fill='$light' d='M188 142h8v12h-8zM199 142h9v12h-9z'/>")
+    if night { s.push("<path fill='url(#beam$m)' d='M204 144L695 93V184L204 153Z'/>") }
+    // A two-masted cutter gives both panoramas a common scale.
+    s.push("<path fill='$ink' d='M660 308l65-4-14 9-41 1ZM687 302l3-59 1 59Z'/><path fill='$light' d='M687 250l-23 50 20-3ZM693 255l3 44 23 1Z'/><path fill='$ink' d='M689 243l-18 4 18 3Z'/><path fill='$ink' opacity='.72' d='M667 315h52l-21 3h-17ZM681 320h28l-6 2h-18ZM684 325h10l-3 2h-12Z'/><path fill='$light' opacity='.7' d='M677 319h19l-9 2h-18ZM699 325h16l-10 2h-8ZM679 331h20l-7 1h-9Z'/>")
+    let spruce=""
+    for i in 0..54 {
+        let x = toss(mut seed,127).to_i64()-10
+        let h = 40 + toss(mut seed,66).to_i64() - x/3
+        let y = 241 - h + x/6
+        let b = h/6
+        spruce.push("M$x $y l$b ${h/2}h${-b/2}l$b ${h/4}h${-b}l$b ${h/3}h${-3*b}l$b ${-h/3}h${-b}l$b ${-h/4}h${-b/2}Z")
+    }
+    s.push("<path fill='$ink' d='$spruce'/><path fill='$ink' d='M1000 213l-47 16-24 22-35 7-40 17-57 10 60 4 20-3 123 18ZM0 380l87 15 42-4 38 18 70 6 28 15H0ZM1000 351l-72 12-26 21-42 1-57 17-35 2-4 9-63 17h299Z'/>")
+    let grass=""
+    for i in 0..140 {
+        let x = toss(mut seed,190).to_i64()
+        let y = 389+x/5+toss(mut seed,18).to_i64()
+        let h = 6+toss(mut seed,48).to_i64()
+        let dir = toss(mut seed,34).to_i64()-11
+        grass.push("M$x $y q0 ${-h*2/3} $dir ${-h}q${3-dir} ${h/2} ${3-dir} $h Z")
+    }
+    s.push("<path fill='$ink' d='$grass'/><path fill='$ink' transform='translate(1000 -5) scale(-1 1)' d='$grass'/><path fill='#fff' filter='url(#paper$m)' opacity='.125' d='M0 0h1000v430H0z'/></svg>")
+    s
+}

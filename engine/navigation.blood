@@ -1,0 +1,144 @@
+// Validate in v0.2 order. Index targets once, then run one ordered BFS per
+// distinct start. Missing routes never count as zero steps or successful tasks.
+namespace hardlight.nav
+
+priv fn invalid(v:std.json.Value,key:str,maximum:u64) -> bool {
+    let name=hardlight.txt(v,key,"")
+    if name.len()>maximum*4 || std.text.char_count(name)>maximum || hardlight.blank(name) { return true }
+    for c in name.chars() { if c<32 { return true } }
+    false
+}
+priv fn bad(field:str,limit:u64) -> str {
+    hardlight.err("$field must be a nonempty string of at most $limit characters without control characters")
+}
+priv fn path_tree(edges:Vec<Vec<u64>>,start:u64) -> Vec<u64> {
+    let n=edges.len()
+    let parent=Vec.filled(n,n)
+    let queue=Vec.new<u64>()
+    queue.push(start); parent[start]=start
+    let at:u64=0
+    while at<queue.len() {
+        let u=queue[at]; at+=1
+        for next in edges[u] {
+            if parent[next]==n { parent[next]=u;queue.push(next) }
+        }
+    }
+    parent
+}
+
+priv fn fields(mut w:std.json.Writer, o:std.json.Value) {
+    if o is .Object { keys,values } {
+        for i in 0..keys.len() { w.field(keys.get(i),values.get(i)) }
+    }
+}
+
+pub fn analyze(args:std.json.Value) -> str fails {std.json.Bad} {
+    let pages=hardlight.arg(args,"pages")
+    let tasks=hardlight.arg(args,"tasks")
+    let n=pages.len()
+    if !pages.is_array() || n<1 || n>300 { return hardlight.err("pages must be a list of 1..300 page objects") }
+    if !tasks.is_array() || tasks.len()>100 { return hardlight.err("tasks must be a list of 0..100 task objects") }
+    let ids=Vec.new<str>()
+    let index=Map.new<str,u64>()
+    let arcs=Vec.new<std.json.Value>()
+    let total:u64=0
+    for i in 0..n {
+        let p=hardlight.part(pages,i)
+        let field="pages[$i]"
+        if !p.is_object() || p.len()!=3 || !hardlight.has(p,"id") || !hardlight.has(p,"label") || !hardlight.has(p,"links") { return hardlight.err("$field must be an object with fields id, label, links") }
+        if invalid(p,"id",200) {return bad("$field.id",200)}
+        if invalid(p,"label",500) {return bad("$field.label",500)}
+        let id=hardlight.txt(p,"id","")
+        if index.contains(id) {return hardlight.err("duplicate page ID at $field.id")}
+        index.insert(id.clone(),i); ids.push(move id)
+        let list=hardlight.arg(p,"links")
+        if !list.is_array() || list.len()>1000 { return hardlight.err("$field.links must be a list of 0..1000 links") }
+        total+=list.len()
+        if total>10000 { return hardlight.err("graph exceeds 10000 total links") }
+        for j in 0..list.len() {
+            let lk=hardlight.part(list,j)
+            if !lk.is_object() || lk.len()!=2 || !hardlight.has(lk,"to") || !hardlight.has(lk,"label") {return hardlight.err("$field.links[] must be an object with fields label, to")}
+            if invalid(lk,"to",200) {return bad("$field.links[].to",200)}
+            if invalid(lk,"label",500) {return bad("$field.links[].label",500)}
+        }
+        arcs.push(move list)
+    }
+    let root=hardlight.arg(args,"home")
+    if !root.is_null() && invalid(args,"home",200) { return bad("home",200) }
+    let home=root.as_str() ?? ids[0].clone()
+    if !index.contains(home) { return hardlight.err("home must reference a declared page ID") }
+    let goals=Set.new<str>()
+    for i in 0..tasks.len() {
+        let task=hardlight.part(tasks,i)
+        let f="tasks[$i]"
+        if !task.is_object() || !hardlight.has(task,"name") || !hardlight.has(task,"start") || !hardlight.has(task,"goal") || !hardlight.wrong_key(task,"name|start|goal|max_steps").is_empty() {return hardlight.err("$f must be an object with fields goal, name, start; optional: max_steps")}
+        if invalid(task,"name",500) {return bad("$f.name",500)}
+        for k in ["start","goal"] {
+            if invalid(task,k,200) {return bad("$f.$k",200)}
+            if !index.contains(hardlight.txt(task,k,"")) {return hardlight.err("$f.$k must reference a declared page ID")}
+        }
+        if hardlight.has(task,"max_steps") && hardlight.num(task,"max_steps",1000001)>1000000 {return hardlight.err("$f.max_steps must be an integer in 0..1000000; booleans are not budgets")}
+        let _=goals.insert(hardlight.txt(task,"goal",""))
+    }
+    let edges=Vec.new<Vec<u64>>()
+    let unknown=std.json.Writer.new(); unknown.begin_array()
+    let ambiguous=std.json.Writer.new(); ambiguous.begin_array()
+    let known:u64=0
+    let dead=Vec.new<str>()
+    for i in 0..n {
+        let here=Vec.new<u64>()
+        let key=Map.new<str,u64>()
+        let labels=Vec.new<str>()
+        let targets=Vec.new<Vec<str>>()
+        let unique=Set.new<str>()
+        for j in 0..arcs[i].len() {
+            let edge=hardlight.part(arcs[i],j)
+            let label=hardlight.txt(edge,"label","")
+            let to=hardlight.txt(edge,"to","")
+            if index.lookup(to) is .Some(node) { here.push(node);known+=1 }
+            else { unknown.begin_object(); unknown.field("source",ids[i]);fields(mut unknown,edge);unknown.end_object() }
+            if !key.contains(label) {
+                key.insert(label.clone(),labels.len());labels.push(label.clone());targets.push([])
+            }
+            let k=key.lookup(label) ?? 0u64
+            if unique.insert("$k:$to") { targets[k].push(to.clone()) }
+        }
+        for j in 0..targets.len() {
+            if targets[j].len()>1 {
+                ambiguous.begin_object();ambiguous.field("source",ids[i]);ambiguous.field("label",labels[j]);ambiguous.field("targets",targets[j]);ambiguous.end_object()
+            }
+        }
+        if here.is_empty() && !goals.contains(ids[i]) {dead.push(ids[i].clone())}
+        edges.push(move here)
+    }
+    unknown.end_array();ambiguous.end_array()
+    let parents=Vec.filled(n,Vec.new<u64>())
+    let hi=index.lookup(home) ?? 0u64
+    parents[hi]=path_tree(edges,hi)
+    let unreachable=Vec.new<str>()
+    for i in 0..n { if parents[hi][i]==n { unreachable.push(ids[i].clone()) } }
+    let w=std.json.Writer.new();w.begin_object();w.field_bool("ok",true);w.field("home",home);w.key("tasks");w.begin_array()
+    for i in 0..tasks.len() {
+        let task=hardlight.part(tasks,i)
+        let start=index.lookup(hardlight.txt(task,"start","")) ?? 0u64
+        let dest=index.lookup(hardlight.txt(task,"goal","")) ?? 0u64
+        if parents[start].is_empty() {parents[start]=path_tree(edges,start)}
+        w.begin_object();fields(mut w,task)
+        if parents[start][dest]==n {
+            w.field_null("path");w.field_null("steps");w.field_bool("reachable",false);w.field_null("over_budget")
+        } else {
+            let path=Vec.new<str>()
+            let at=dest
+            while at!=start {path.push(ids[at].clone());at=parents[start][at]}
+            path.push(ids[start].clone());path.reverse()
+            let steps=path.len()-1
+            w.field("path",path);w.field("steps",steps);w.field_bool("reachable",true)
+            if hardlight.has(task,"max_steps") {w.field_bool("over_budget",steps>hardlight.num(task,"max_steps",0))} else {w.field_null("over_budget")}
+        }
+        w.end_object()
+    }
+    w.end_array();w.key("unknown_targets");w.raw(unknown.finish())?; w.key("ambiguous_labels");w.raw(ambiguous.finish())?
+    w.field("unreachable_pages",unreachable);w.field("dead_ends",dead)
+    w.key("coverage");w.begin_object();w.field("page_count",n);w.field("edge_count",total);w.field("known_edge_count",known);w.end_object()
+    w.key("limitations");w.begin_array();w.str("Structural shortest paths are not usability certification.");w.str("Only declared links are analyzed; browser history, permissions, keyboard behavior and real user tasks are not verified.");w.end_array();w.end_object();w.finish()
+}

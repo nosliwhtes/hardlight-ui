@@ -1,0 +1,146 @@
+namespace hardlight.nav
+
+test "nav-smoke" {
+    let v = std.json.Value.parse("{\"pages\":[{\"id\":\"home\",\"label\":\"Home\",\"links\":[{\"to\":\"a\",\"label\":\"A\"},{\"to\":\"goal\",\"label\":\"Finish\"}]},{\"id\":\"a\",\"label\":\"A\",\"links\":[{\"to\":\"home\",\"label\":\"Home\"},{\"to\":\"goal\",\"label\":\"Finish\"}]},{\"id\":\"goal\",\"label\":\"Goal\",\"links\":[]}],\"tasks\":[{\"name\":\"Finish\",\"start\":\"home\",\"goal\":\"goal\",\"max_steps\":0}]}")?
+    let out = analyze(v)?
+    let back = std.json.Value.parse(out)?
+    assert back.encode() == "{\"ok\":true,\"home\":\"home\",\"tasks\":[{\"name\":\"Finish\",\"start\":\"home\",\"goal\":\"goal\",\"max_steps\":0,\"path\":[\"home\",\"goal\"],\"steps\":1,\"reachable\":true,\"over_budget\":true}],\"unknown_targets\":[],\"ambiguous_labels\":[],\"unreachable_pages\":[],\"dead_ends\":[],\"coverage\":{\"page_count\":3,\"edge_count\":4,\"known_edge_count\":4},\"limitations\":[\"Structural shortest paths are not usability certification.\",\"Only declared links are analyzed; browser history, permissions, keyboard behavior and real user tasks are not verified.\"]}"
+}
+
+test "nav-invalid-20" {
+    let cases: Vec<str> = [
+        "{\"pages\":null,\"tasks\":[]}",
+        "{\"pages\":[],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":null}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[],\"home\":\"missing\"}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]},{\"id\":\"a\",\"label\":\"B\",\"links\":[]}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\" \",\"links\":[]}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":{}}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[{\"to\":\"b\",\"label\":\"\"}]}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[{\"to\":false,\"label\":\"B\"}]}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"unknown\",\"goal\":\"a\"}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"unknown\"}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":true}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":-1}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":1.5}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":null}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"\",\"start\":\"a\",\"goal\":\"a\"}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[],\"home\":false}",
+        "{\"pages\":[{\"id\":\"a\\n\",\"label\":\"A\",\"links\":[]}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[{\"to\":\"b\",\"label\":\"B\",\"extra\":1}]}],\"tasks\":[]}",
+    ]
+    for c in cases {
+        let v = std.json.Value.parse(c)?
+        let out = analyze(v)?
+        let back = std.json.Value.parse(out)?
+        let oko = back.get_view("ok")
+        if oko is .Some(o) {
+            assert o.encode() == "false"
+        } else {
+            assert false
+        }
+        let e = back.get_view("error")
+        if e is .Some(x) {
+            assert x.encode().len() > 2u64
+        } else {
+            assert false
+        }
+    }
+}
+
+test "nav-parity" {
+    let d = std.json.Value.parse("{\"pages\":[{\"id\":\"s\",\"label\":\"S\",\"links\":[{\"to\":\"b\",\"label\":\"B\"},{\"to\":\"a\",\"label\":\"A\"}]},{\"id\":\"a\",\"label\":\"A\",\"links\":[{\"to\":\"g\",\"label\":\"G\"}]},{\"id\":\"b\",\"label\":\"B\",\"links\":[{\"to\":\"g\",\"label\":\"G\"}]},{\"id\":\"g\",\"label\":\"G\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"s\",\"goal\":\"g\"}]}")?
+    let o1 = analyze(d)?
+    assert o1 == "{\"ok\":true,\"home\":\"s\",\"tasks\":[{\"name\":\"T\",\"start\":\"s\",\"goal\":\"g\",\"path\":[\"s\",\"b\",\"g\"],\"steps\":2,\"reachable\":true,\"over_budget\":null}],\"unknown_targets\":[],\"ambiguous_labels\":[],\"unreachable_pages\":[],\"dead_ends\":[],\"coverage\":{\"page_count\":4,\"edge_count\":4,\"known_edge_count\":4},\"limitations\":[\"Structural shortest paths are not usability certification.\",\"Only declared links are analyzed; browser history, permissions, keyboard behavior and real user tasks are not verified.\"]}"
+    let a = std.json.Value.parse("{\"pages\":[{\"id\":\"home\",\"label\":\"Home\",\"links\":[{\"to\":\"b\",\"label\":\"More\"},{\"to\":\"a\",\"label\":\"More\"},{\"to\":\"b\",\"label\":\"More\"},{\"to\":\"missing\",\"label\":\"Broken\"}]},{\"id\":\"a\",\"label\":\"A\",\"links\":[]},{\"id\":\"b\",\"label\":\"B\",\"links\":[]},{\"id\":\"island\",\"label\":\"Island\",\"links\":[]}],\"tasks\":[{\"name\":\"Isolated\",\"start\":\"home\",\"goal\":\"island\",\"max_steps\":2}]}")?
+    let o2 = analyze(a)?
+    assert o2 == "{\"ok\":true,\"home\":\"home\",\"tasks\":[{\"name\":\"Isolated\",\"start\":\"home\",\"goal\":\"island\",\"max_steps\":2,\"path\":null,\"steps\":null,\"reachable\":false,\"over_budget\":null}],\"unknown_targets\":[{\"source\":\"home\",\"to\":\"missing\",\"label\":\"Broken\"}],\"ambiguous_labels\":[{\"source\":\"home\",\"label\":\"More\",\"targets\":[\"b\",\"a\"]}],\"unreachable_pages\":[\"island\"],\"dead_ends\":[\"a\",\"b\"],\"coverage\":{\"page_count\":4,\"edge_count\":4,\"known_edge_count\":3},\"limitations\":[\"Structural shortest paths are not usability certification.\",\"Only declared links are analyzed; browser history, permissions, keyboard behavior and real user tasks are not verified.\"]}"
+}
+
+test "nav-errwords" {
+    let e1 = analyze(std.json.Value.parse("{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":{}}],\"tasks\":[]}")?)?
+    assert e1 == "{\"ok\":false,\"error\":\"pages[0].links must be a list of 0..1000 links\"}"
+    let e2 = analyze(std.json.Value.parse("{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[{\"to\":\"b\",\"label\":\"\"}]}],\"tasks\":[]}")?)?
+    assert e2 == "{\"ok\":false,\"error\":\"pages[0].links[].label must be a nonempty string of at most 500 characters without control characters\"}"
+    let e3 = analyze(std.json.Value.parse("{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[{\"to\":false,\"label\":\"B\"}]}],\"tasks\":[]}")?)?
+    assert e3 == "{\"ok\":false,\"error\":\"pages[0].links[].to must be a nonempty string of at most 200 characters without control characters\"}"
+    let e4 = analyze(std.json.Value.parse("{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":true}]}")?)?
+    assert e4 == "{\"ok\":false,\"error\":\"tasks[0].max_steps must be an integer in 0..1000000; booleans are not budgets\"}"
+    let e5 = analyze(std.json.Value.parse("{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":1.5}]}")?)?
+    assert e5 == "{\"ok\":false,\"error\":\"tasks[0].max_steps must be an integer in 0..1000000; booleans are not budgets\"}"
+    let e6 = analyze(std.json.Value.parse("{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":null}]}")?)?
+    assert e6 == "{\"ok\":false,\"error\":\"tasks[0].max_steps must be an integer in 0..1000000; booleans are not budgets\"}"
+    let e7 = analyze(std.json.Value.parse("{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{}]}")?)?
+    assert e7 == "{\"ok\":false,\"error\":\"tasks[0] must be an object with fields goal, name, start; optional: max_steps\"}"
+    let e8 = analyze(std.json.Value.parse("{\"pages\":[{\"id\":\"a\\n\",\"label\":\"A\",\"links\":[]}],\"tasks\":[]}")?)?
+    assert e8 == "{\"ok\":false,\"error\":\"pages[0].id must be a nonempty string of at most 200 characters without control characters\"}"
+}
+
+test "nav-unicode-precedence" {
+    // 200 'é' (400 bytes, 200 chars) must pass; 201 must fail
+    let okv = std.json.Value.parse("{\"pages\":[{\"id\":\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\",\"label\":\"L\",\"links\":[]}],\"tasks\":[]}")?
+    let ook = analyze(okv)?
+    let oback = std.json.Value.parse(ook)?
+    let oo = oback.get_view("ok")
+    if oo is .Some(o) {
+        assert o.encode() == "true"
+    } else {
+        assert false
+    }
+}
+
+test "nav-exact-errors" {
+    let outs: Vec<str> = [
+        "{\"ok\":false,\"error\":\"pages must be a list of 1..300 page objects\"}",
+        "{\"ok\":false,\"error\":\"pages must be a list of 1..300 page objects\"}",
+        "{\"ok\":false,\"error\":\"tasks must be a list of 0..100 task objects\"}",
+        "{\"ok\":false,\"error\":\"home must reference a declared page ID\"}",
+        "{\"ok\":false,\"error\":\"duplicate page ID at pages[1].id\"}",
+        "{\"ok\":false,\"error\":\"pages[0].label must be a nonempty string of at most 500 characters without control characters\"}",
+        "{\"ok\":false,\"error\":\"pages[0].links must be a list of 0..1000 links\"}",
+        "{\"ok\":false,\"error\":\"pages[0].links[].label must be a nonempty string of at most 500 characters without control characters\"}",
+        "{\"ok\":false,\"error\":\"pages[0].links[].to must be a nonempty string of at most 200 characters without control characters\"}",
+        "{\"ok\":false,\"error\":\"tasks[0].start must reference a declared page ID\"}",
+        "{\"ok\":false,\"error\":\"tasks[0].goal must reference a declared page ID\"}",
+        "{\"ok\":false,\"error\":\"tasks[0].max_steps must be an integer in 0..1000000; booleans are not budgets\"}",
+        "{\"ok\":false,\"error\":\"tasks[0].max_steps must be an integer in 0..1000000; booleans are not budgets\"}",
+        "{\"ok\":false,\"error\":\"tasks[0].max_steps must be an integer in 0..1000000; booleans are not budgets\"}",
+        "{\"ok\":false,\"error\":\"tasks[0].max_steps must be an integer in 0..1000000; booleans are not budgets\"}",
+        "{\"ok\":false,\"error\":\"tasks[0] must be an object with fields goal, name, start; optional: max_steps\"}",
+        "{\"ok\":false,\"error\":\"tasks[0].name must be a nonempty string of at most 500 characters without control characters\"}",
+        "{\"ok\":false,\"error\":\"home must be a nonempty string of at most 200 characters without control characters\"}",
+        "{\"ok\":false,\"error\":\"pages[0].id must be a nonempty string of at most 200 characters without control characters\"}",
+    ]
+    let ins: Vec<str> = [
+        "{\"pages\":null,\"tasks\":[]}",
+        "{\"pages\":[],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":null}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[],\"home\":\"missing\"}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]},{\"id\":\"a\",\"label\":\"B\",\"links\":[]}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\" \",\"links\":[]}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":{}}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[{\"to\":\"b\",\"label\":\"\"}]}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[{\"to\":false,\"label\":\"B\"}]}],\"tasks\":[]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"unknown\",\"goal\":\"a\"}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"unknown\"}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":true}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":-1}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":1.5}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"T\",\"start\":\"a\",\"goal\":\"a\",\"max_steps\":null}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[{\"name\":\"\",\"start\":\"a\",\"goal\":\"a\"}]}",
+        "{\"pages\":[{\"id\":\"a\",\"label\":\"A\",\"links\":[]}],\"tasks\":[],\"home\":false}",
+        "{\"pages\":[{\"id\":\"a\\n\",\"label\":\"A\",\"links\":[]}],\"tasks\":[]}",
+    ]
+    for i in 0..ins.len() {
+        let v = std.json.Value.parse(ins[i])?
+        assert analyze(v)? == outs[i]
+    }
+}
+
+test "nav-budgets-home-deadend" {
+    let v = std.json.Value.parse("{\"pages\":[{\"id\":\"h\",\"label\":\"H\",\"links\":[{\"to\":\"g\",\"label\":\"G\"}]},{\"id\":\"g\",\"label\":\"G\",\"links\":[]},{\"id\":\"z\",\"label\":\"Z\",\"links\":[]}],\"tasks\":[{\"name\":\"E\",\"start\":\"h\",\"goal\":\"g\",\"max_steps\":1},{\"name\":\"S\",\"start\":\"h\",\"goal\":\"h\"}],\"home\":\"z\"}")?
+    let o = analyze(v)?
+    assert o == "{\"ok\":true,\"home\":\"z\",\"tasks\":[{\"name\":\"E\",\"start\":\"h\",\"goal\":\"g\",\"max_steps\":1,\"path\":[\"h\",\"g\"],\"steps\":1,\"reachable\":true,\"over_budget\":false},{\"name\":\"S\",\"start\":\"h\",\"goal\":\"h\",\"path\":[\"h\"],\"steps\":0,\"reachable\":true,\"over_budget\":null}],\"unknown_targets\":[],\"ambiguous_labels\":[],\"unreachable_pages\":[\"h\",\"g\"],\"dead_ends\":[\"z\"],\"coverage\":{\"page_count\":3,\"edge_count\":1,\"known_edge_count\":1},\"limitations\":[\"Structural shortest paths are not usability certification.\",\"Only declared links are analyzed; browser history, permissions, keyboard behavior and real user tasks are not verified.\"]}"
+}

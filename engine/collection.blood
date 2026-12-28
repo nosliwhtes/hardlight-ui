@@ -1,0 +1,174 @@
+// Private projection compiler. Build separately with `blood build hardlight.pack.main`.
+// Caller verifies source digests first. No hooks, downloaded programs or media.
+namespace hardlight.pack
+
+priv struct Row {
+    code: str, section: str, legacy: str, app: str, title: str, category: str,
+    inferred: bool, tags: str, guide: str, overview: str, sha256: str
+}
+priv struct Catalog { rev: str, rows: Vec<Row> }
+priv struct Edges { code: str, nearby: Vec<str>, hypotheses: str }
+
+priv fn safe(s: str, limit: u64) -> bool {
+    if s.len() > limit { return false }
+    for b in s.chars() { if b < 32 || b == 127 { return false } }
+    true
+}
+
+priv fn peak(trace: std.json.Value) -> str {
+    if !trace.is_array() || trace.len() < 2 { return "" }
+    let best = 0.0
+    let interval = ""
+    for i in 1..trace.len() {
+        let now = hardlight.part(trace,i)
+        let d = hardlight.part(now,2).as_f64() ?? 0.0
+        if d > best {
+            let left = hardlight.part(hardlight.part(trace,i-1),0).as_f64() ?? 0.0
+            let right = hardlight.part(now,0).as_f64() ?? 0.0
+            if right > left && left >= 0.0 && right <= 36000.0 { interval = "$left–$right s"; best = d }
+        }
+    }
+    if interval.is_empty() {return ""}
+    let sum=0.0
+    for i in 0..trace.len() {
+        let v=hardlight.part(hardlight.part(trace,i),1).as_f64() ?? -1.0
+        if v<0.0 || v>255.0 {return ""}
+        sum+=v
+    }
+    let mean=sum/trace.len().to_f64()
+    let light=if mean<85.0 {"dark samples"} else if mean>170.0 {"bright samples"} else {"midtone samples"}
+    // Upper and lower quartile of the largest adjacent sampled difference at this pin.
+    let shape=if best<=9.3 {"small change"} else if best>=49.5 {"large change"} else {"moderate change"}
+    "$interval · $light · $shape · ${trace.len()} samples"
+}
+
+priv fn source_json(path: str, bound: u64) -> str needs { std.sys.Host } {
+    let raw=std.sys.Fs.read_regular_bounded_nofollow(path,bound) ?? return ""
+    raw.to_str() ?? ""
+}
+
+priv fn scan_source(body: str, relation: str, mut ids: Map<str,str>, mut links: Vec<Edges>) -> bool fails {std.json.Bad} {
+    let cursor = std.json.Cursor.new(body)
+    if cursor.raw()?.len() != body.trim().len() { return false }
+    while cursor.next_elem()? is .Some(o) {
+        let code = o.field("reference_code")?.as_str()?
+        let id = o.field("cms_id")?.as_str()?
+        let psych = o.opt_str("Psychology")? ?? ""
+        let linked = o.field("fields")?.field(relation)?.decode<Vec<str>>()?
+        if ids.contains(id) || code.len()!=10 || !safe(psych,512) || linked.len()>64 { return false }
+        ids.insert(id.clone(),code.clone())
+        links.push(Edges {code,nearby:linked,hypotheses:psych})
+    }
+    true
+}
+
+priv fn enrich(dir: str, mut related: Map<str,str>, mut hypotheses: Map<str,str>, mut windows: Map<str,str>) -> bool needs {std.sys.Host} {
+    for section in ["shots","motion","appsites"] {
+        let rel = if section == "shots" { "Related Shots" } else if section == "motion" { "Related Motions" } else { "Related App Sites" }
+        let src = source_json("$dir/library/index/$section.json", 26000000)
+        let ids = Map.new<str,str>()
+        let edges = Vec.new<Edges>()
+        if !(try { scan_source(src,rel,mut ids,mut edges)? } catch { std.json.Bad{..} => false }) { return false }
+        for row in edges {
+            let codes = Vec.new<str>()
+            for neighbor in row.nearby {
+                if ids.lookup(neighbor) is .Some(code) {
+                    if row.code != code && !codes.contains(code) { codes.push(code.clone()) }
+                }
+            }
+            related.insert(row.code.clone(),std.text.join(codes,","))
+            if !row.hypotheses.is_empty() { hypotheses.insert(row.code.clone(),row.hypotheses.clone()) }
+        }
+    }
+    let video = hardlight.parse(source_json("$dir/tools/video.json", 4194304))
+    if video is .Object {keys, values} {
+        for i in 0..keys.len() { windows.insert(keys.get(i).clone(),peak(values.get(i))) }
+    }
+    related.len() == 2475 && !windows.is_empty()
+}
+
+priv fn compile(catalog: Catalog, root: str) -> str needs { std.sys.Host } {
+    if catalog.rev != hardlight.REV || catalog.rows.len() != 2978 { return "" }
+    let links = Map.new<str,str>()
+    let motives = Map.new<str,str>()
+    let windows = Map.new<str,str>()
+    if root.is_empty() || !enrich(root,mut links,mut motives,mut windows) { return "" }
+    let seen = Set.new<str>()
+    let aliases = Set.new<str>()
+    let text = "HLX2\t${hardlight.REV}\t2978\n"
+    for r in catalog.rows {
+        if !hardlight.code_ok(r.code) || !seen.insert(r.code.clone()) || !aliases.insert("${r.section}/${r.legacy}") || r.guide != "guides/references/${r.code}/DESIGN.md" || !hardlight.in_set(r.section,"shots|appsites|motion|apps") { return "" }
+        if !safe(r.legacy,32) || !safe(r.app,128) || !safe(r.title,384) || !safe(r.category,160) || !safe(r.tags,1200) { return "" }
+        let order = links.lookup(r.code) ?? ""
+        let window = windows.lookup(r.sha256) ?? ""
+        if r.section!="apps" && (window.is_empty() || !links.contains(r.code)) {return ""}
+        let hypotheses = motives.lookup(r.code) ?? ""
+        let slug = r.overview.replace("guides/apps/", "").replace("/DESIGN.md", "")
+        if !hardlight.slug_ok(slug) || !safe(hypotheses,512) || !safe(order,800) { return "" }
+        let words = hardlight.fold("${r.app} ${r.title} ${r.category} ${r.tags} $hypotheses $window")
+        text.push("${r.code}\t${r.section}\t${r.legacy}\t${r.app}\t${r.category}\t${r.inferred}\t$words\t$window\t$order\t$slug\t$hypotheses\t${r.title}\n")
+    }
+    text
+}
+
+// Use locally authorized metadata only. Ignore prompt, script and HTML fields.
+// The release Makefile checks the six original source digests before this step.
+priv fn add_section(section:str,source:str,apps:std.json.Value,entries:std.json.Value,legacy:std.json.Value,mut rows:Vec<Row>) -> bool fails {std.json.Bad} {
+    let cursor=std.json.Cursor.new(source)
+    if cursor.raw()?.len()!=source.trim().len() {return false}
+    while cursor.next_elem()? is .Some(o) {
+        let name=o.field("app")?.as_str()?
+        let id=o.field("id")?.as_str()?
+        let code=o.field("reference_code")?.as_str()?
+        let app=if name!="Queue" {name.clone()} else {
+            match o.field("app_id")?.as_str()? {"hpO7KPFwh"=>"Queue · Movies", "YtLitJ1YK"=>"Queue · Podcasts", _=>return false}
+        }
+        let entry=hardlight.txt(entries,code,"")
+        let old=hardlight.txt(legacy,"$section/$id","")
+        let overview=hardlight.txt(apps,app,"")
+        if (old!=entry && old!=code) || !overview.starts_with("guides/apps/") || !overview.ends_with("/DESIGN.md") || o.field("section")?.as_str()?!=section {return false}
+        let title=o.field("title")?.as_str()?
+        let category=o.opt_str("Category")? ?? ""
+        let inferred=o.field("app_inferred")?.as_bool()?
+        let fields=o.field("Interaction")?.decode<Vec<str>>()?
+        let motion=o.field("motion_tags")?.decode<Vec<str>>()?
+        for tag in motion {fields.push(tag.clone())}
+        let tags=std.text.join(fields," · ")
+        let digest=""
+        let media=o.field("media")?
+        while media.next_elem()? is .Some(m) {
+            if m.field("file")?.as_str()?.ends_with(".mp4") {
+                if !digest.is_empty() {return false}
+                digest=m.field("sha256")?.as_str()?
+            }
+        }
+        if (section!="apps" && digest.len()!=64) || (section=="apps" && !digest.is_empty()) {return false}
+        rows.push(Row {code,section:section.clone(),legacy:id,app,title,category,inferred,tags,guide:entry,overview,sha256:digest})
+        if rows.len()>2978 {return false}
+    }
+    true
+}
+
+priv fn read_catalog(root:str) -> Catalog needs {std.sys.Host} {
+    let guides=hardlight.parse(source_json("$root/guides/index.json",2097152))
+    let apps=hardlight.arg(guides,"apps")
+    let entries=hardlight.arg(guides,"entries")
+    let legacy=hardlight.arg(guides,"legacy_entries")
+    let rows=Vec.new<Row>()
+    if apps.len()!=753 || entries.len()!=2978 || legacy.len()!=2978 {return Catalog {rev:"",rows:[]}}
+    for section in ["shots","appsites","motion","apps"] {
+        let source=source_json("$root/library/index/$section.json",26000000)
+        let good=try {add_section(section,source,apps,entries,legacy,mut rows)?} catch {std.json.Bad{..}=>false}
+        if !good {return Catalog {rev:"",rows:[]}}
+    }
+    Catalog {rev:hardlight.REV,rows}
+}
+
+pub fn main() -> u8 needs {std.sys.Host} fails {std.sys.IoError} {
+    let a=std.os.args()
+    if a.len()!=1 {std.sys.Stdio.eprintln("Usage: hardlight-pack VERIFIED-SOURCE-DIR > private.hlx");return 2}
+    let out=compile(read_catalog(a[0]),a[0])
+    if out.is_empty() {std.sys.Stdio.eprintln("Invalid source or unresolved relationships. No projection emitted.");return 1}
+    std.sys.Stdio.write_out(out)?
+    0
+}

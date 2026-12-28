@@ -1,0 +1,251 @@
+// Counterfactual check. We run two machines over identical inputs. Trace inputs
+// describe the user or transport; observations never drive the reference state.
+namespace hardlight
+
+pub const EVENTS: str = "preview|pick|cancel|open|back|edit|review|commit|repeat|ack|timeout|interrupt|check|decline|retry|empty|load|loaded|fail|undo|stale|tick|reload"
+pub const FAULTS: str = "none|sticky-preview|swipe-commit|skip-review|timed-success|duplicate|blind-retry|stale-wins|discard-draft|false-cancel|dead-back|persist-draft"
+
+@derive(std.Json, Eq)
+pub struct State {
+    stage: str = "ready", kept: str = "initial", shown: str = "initial",
+    requests: u64 = 0, pending: bool = false, receipt: bool = false,
+    focus: str = "origin", resume: str = "ready"
+}
+
+@derive(std.Json)
+pub struct Witness {
+    fault: str, events: Vec<str>, expected: State, counterexample: State,
+    reason: str, transitions_checked: u64, bound: u64, found: bool
+}
+
+pub fn lifecycle(p: Intent) -> str {
+    if p.high { return "guarded" }
+    if p.scene=="write" && p.transient {return "draft"}
+    if in_set(p.scene,"progress|access|write|permission|recover|onboard|schedule|image") { return "request" }
+    if in_set(p.scene,"monitor|read|navigate|search|filter|overlay|launch|present|map|restricted") { return "route" }
+    "local"
+}
+
+priv fn send_request(mut t: State) {
+    t.stage = "pending"
+    t.pending = true
+    t.requests += 1
+    t.receipt = false
+    t.focus = "status"
+}
+
+pub fn advance(s: State, flow: str, event: str, fault: str) -> State {
+    let t = s.clone()
+    if flow=="draft" {
+        // Local drafts live in memory. Neither leaving the editor nor losing a
+        // validation response authorizes a send. Reload clears even kept text.
+        if event=="reload" {return if fault=="persist-draft" && s.shown=="candidate" {t} else {State {}}}
+        if event=="edit" {t.stage="draft"; t.shown="candidate"; t.focus="editor"}
+        if event=="commit" && s.stage=="draft" {t.stage="kept"; t.kept=s.shown.clone();t.focus="status"}
+        if event=="interrupt" && s.stage=="draft" && fault=="discard-draft" {return State {}}
+        if event=="fail" && s.stage=="draft" {t.stage="error"; t.focus="editor"}
+        if event=="retry" && s.stage=="error" {t.stage="draft";t.focus="editor"}
+        if event=="cancel" && in_set(s.stage,"draft|error") {t.shown=s.kept.clone(); t.stage=if t.kept=="initial" {"ready"} else {"kept"}; t.focus="origin"}
+        return t
+    }
+    let guarded = flow == "guarded"
+    let remote = guarded || flow == "request"
+    let leaving = in_set(event,"cancel|back|interrupt")
+    if event == "stale" {
+        if fault == "stale-wins" && in_set(s.stage, "preview|pending|loading|detail") { t.shown = "older" }
+        return t
+    }
+    if s.pending {
+        if event == "ack" {
+            t.kept = s.shown.clone()
+            t.stage = "success"
+            t.pending = false
+            t.receipt = true
+            t.focus = "receipt"
+        } else if in_set(event, "fail|decline") {
+            t.stage = "error"
+            t.focus = "recovery"
+            t.pending = false
+            if fault == "discard-draft" { t.shown = s.kept.clone() }
+        } else if in_set(event,"timeout|interrupt") {
+            t.stage = "unknown"
+            t.focus = "status"
+        } else if event == "check" && s.stage == "unknown" {
+            t.stage = "checking"
+        } else if event == "tick" && fault == "timed-success" {
+            t.stage = "success"
+            t.pending = false
+            t.receipt = true
+        } else if event == "retry" && fault == "blind-retry" && s.stage == "unknown" {
+            send_request(mut t)
+        } else if event == "repeat" && fault == "duplicate" {
+            send_request(mut t)
+        } else if event == "cancel" && fault == "false-cancel" {
+            t.stage = "ready"
+            t.pending = false
+        }
+        return t
+    }
+    if s.stage == "success" && remote { return t }
+    if leaving {
+        if fault == "dead-back" && event == "back" && s.stage == "detail" { return t }
+        if fault == "sticky-preview" && event == "cancel" && s.stage == "preview" { t.kept = s.shown.clone() }
+        if event == "interrupt" && s.stage == "draft" { return t }
+        if s.stage == "review" && s.resume == "draft" { t.stage = "draft"; t.focus = "editor"; return t }
+        t.stage = if s.kept == "initial" { "ready" } else { "kept" }
+        t.shown = t.kept.clone()
+        t.focus = "origin"
+        t.resume = t.stage.clone()
+        return t
+    }
+    if s.stage == "loading" {
+        if event == "loaded" { t.stage = "ready"; t.focus = "origin" }
+        if event == "empty" { t.stage = "empty"; t.focus = "recovery" }
+        if event == "fail" { t.stage = "error"; t.focus = "recovery" }
+        return t
+    }
+    if event == "load" && in_set(s.stage, "ready|empty|error") { t.stage = "loading"; t.focus = "status"; return t }
+    if event == "retry" && s.stage == "error" {
+        if remote && s.requests > 0 {
+            t.stage = if guarded { "review" } else { "draft" }
+            t.focus = if guarded { "review" } else { "editor" }
+        } else { t.stage = "loading"; t.focus = "status" }
+        return t
+    }
+    if event == "undo" && s.stage == "kept" && !remote { return State {} }
+    if event == "open" && flow == "route" && s.stage != "detail" { t.stage = "detail"; t.focus = "detail"; return t }
+    if event == "edit" && remote {
+        t.stage = "draft"; t.shown = "candidate"; t.focus = "editor"; return t
+    }
+    if event == "preview" && !in_set(s.stage, "error|empty|review|detail|draft") {
+        t.shown = "candidate"
+        t.stage = "preview"
+        if guarded && fault == "swipe-commit" { send_request(mut t) }
+        return t
+    }
+    if event == "pick" && !remote && in_set(s.stage, "preview|ready|kept") {
+        t.kept = "candidate"; t.shown = "candidate"; t.stage = "kept"; t.focus = "origin"; t.resume = "kept"
+    }
+    if event == "review" && guarded && in_set(s.stage,"ready|preview|draft") {
+        t.resume = s.stage.clone(); t.stage = "review"; t.shown = "candidate"; t.focus = "review"
+    }
+    if event == "commit" && remote {
+        if (guarded && s.stage == "review") || (!guarded && in_set(s.stage,"ready|draft|preview")) || (guarded && fault == "skip-review" && s.stage == "ready") {
+            t.shown = "candidate"
+            send_request(mut t)
+        }
+    }
+    t
+}
+
+pub fn reason_for(f: str) -> str {
+    match f {
+        "sticky-preview" => "A canceled preview must restore the previous choice, not silently replace it.",
+        "swipe-commit" => "A pointer can slip. Moving it cannot authorize a request.",
+        "skip-review" => "A consequential action needs a separate review of its exact scope.",
+        "timed-success" => "Elapsed time supplies no receipt. Keep the pending or unknown state until a matched response arrives.",
+        "duplicate" => "Repeated activation must not create a second in-flight request.",
+        "blind-retry" => "The first request may have completed. Check its status instead of sending a duplicate.",
+        "stale-wins" => "A late response for a different revision cannot replace the current view.",
+        "discard-draft" => "Keep the text and insertion point through interruptions and errors, within the allowed lifetime.",
+        "persist-draft" => "Do not reveal the previous visitor’s draft on reload. Clear both the visible field and any retained value.",
+        "false-cancel" => "Closing a panel cannot prove that a server canceled the operation.",
+        "dead-back" => "The return route must restore the origin, not leave focus in detail.",
+        _ => "No divergence within this finite model and depth. This does not establish implementation correctness."
+    }.clone()
+}
+
+pub fn double_action(p:Intent) -> bool {
+    any(p.terms,"twice|double click|double tap|double press|duplicate|duplicates|duplicated|duplicate submission|clicking repeatedly|multiple times|keep tapping|rapid taps|spamming|double submit|repeated submission|charged twice")
+}
+
+pub fn default_fault(p: Intent) -> str {
+    if lifecycle(p)=="draft" {return "discard-draft"}
+    if (p.high || lifecycle(p)=="request") && double_action(p) {return "duplicate"}
+    if lifecycle(p)=="request" && p.offline && !p.transient {return "blind-retry"}
+    if p.high {
+        if p.offline { return "blind-retry" }
+        if p.gesture { return "swipe-commit" }
+        if p.showy { return "timed-success" }
+        return "skip-review"
+    }
+    if in_set(p.scene,"filter|search|monitor|map") { return "stale-wins" }
+    if in_set(p.scene,"write|schedule|image") { return "discard-draft" }
+    match lifecycle(p) { "request" => "timed-success", "route" => "dead-back", _ => "sticky-preview" }.clone()
+}
+
+priv struct Node { state: State, path: Vec<str> }
+
+// Before the first divergence, the two states coincide. Only enqueue equal
+// states; FIFO and declaration order make the first counterexample shortest.
+pub fn witness(flow: str, fault: str) -> Witness {
+    let queue = Vec.new<Node>()
+    let seen = Set.new<str>()
+    let alphabet = EVENTS.split("|")
+    let _ = seen.insert(std.json.encode(State {}))
+    queue.push(Node {state: State {}, path: []})
+    let i: u64 = 0
+    let checked: u64 = 0
+    let depth: u64 = 6
+    while i < queue.len() {
+        let node = queue[i].clone()
+        i += 1
+        if node.path.len() >= depth { continue }
+        for step in alphabet {
+            let expect = advance(node.state, flow, step, "none")
+            let rival = advance(node.state, flow, step, fault)
+            checked += 1
+            if expect != rival {
+                let trace = node.path.clone()
+                trace.push(step.clone())
+                return Witness { fault: fault.clone(), events: trace, expected: expect, counterexample: rival,
+                    reason: reason_for(fault), transitions_checked: checked, bound: depth, found: true }
+            }
+            if expect != node.state && seen.insert(std.json.encode(expect)) {
+                let trace = node.path.clone()
+                trace.push(step.clone())
+                queue.push(Node {state: expect, path: trace})
+            }
+        }
+    }
+    Witness {fault: fault.clone(), events: [], expected: State {}, counterexample: State {}, reason: reason_for("none"), transitions_checked: checked, bound: depth, found: false}
+}
+
+pub fn path_for(flow: str, events: Vec<str>) -> Vec<State> {
+    let path = Vec.new<State>()
+    let s = State {}
+    for e in events {
+        s = advance(s, flow, e, "none")
+        path.push(s.clone())
+    }
+    path
+}
+
+test "shortest harm, not an illustrative storyboard masquerading as a test" {
+    let local = witness("local", "sticky-preview")
+    assert(local.found && std.text.join(local.events, ",") == "preview,cancel")
+    assert(local.expected.kept == "initial" && local.counterexample.kept == "candidate")
+    let unsafe_retry = witness("guarded", "blind-retry")
+    assert(std.text.join(unsafe_retry.events, ",") == "review,commit,timeout,retry")
+    assert(unsafe_retry.expected.requests == 1 && unsafe_retry.counterexample.requests == 2)
+    assert(!witness("guarded", "none").found)
+    assert(!witness("local", "skip-review").found)
+    assert(witness("route", "dead-back").events.len() == 2)
+}
+
+test "a timeout cannot authorize a retry; edits invalidate review" {
+    let path = path_for("guarded", "review|edit|commit|review|commit|cancel|repeat|timeout|retry|check|ack|repeat".split("|"))
+    assert(path[2].requests == 0)
+    assert(path[5].pending && path[6].requests == 1)
+    assert(path[8].stage == "unknown" && path[8].requests == 1 && !path[8].receipt)
+    assert(path[9].stage == "checking" && path[10].stage == "success")
+    assert(path[11].requests == 1 && path[11].receipt)
+}
+
+test "all documented fault classes yield a witness on an appropriate flow" {
+    for f in FAULTS.split("|") {
+        if f == "none" { continue }
+        let flow = if f=="persist-draft" {"draft"} else if f == "dead-back" { "route" } else if f == "sticky-preview" { "local" } else { "guarded" }
+        assert(witness(flow, f).found)
+    }
+}

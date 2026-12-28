@@ -23,3 +23,11 @@ dist/
 node_modules/
 playwright-report/
 test-results/
+
+# Rebuild from source. Never put native or private material on the catalog pin.
+/bin/
+/local/
+/bindings/hardlight.h
+/examples/studio.html
+.blood/
+*.wasm

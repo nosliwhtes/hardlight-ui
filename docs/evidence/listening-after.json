@@ -1,0 +1,132 @@
+{
+  "ok": true,
+  "version": "0.3.0",
+  "mode": "rehearse",
+  "brief": "Help me pick a sound for tonight.",
+  "intent": {
+    "scene": "listen",
+    "job": "Audition the difference before keeping a choice.",
+    "subject": "Help me pick a sound for tonight.",
+    "evidence": [
+      "pick",
+      "sound",
+      "tonight"
+    ],
+    "inference": "working hypothesis",
+    "high_consequence": false,
+    "preserve": false,
+    "flow": "local"
+  },
+  "decision": "Lay two audible alternatives on one scale. A movable seam mixes them; Keep records a separate decision.",
+  "alternative": "Use chapter marks instead for a single long recording; they locate moments but cannot compare timbres.",
+  "avoid": "A spinning sleeve hides the comparison and spends motion even in silence.",
+  "visual": {
+    "authority": "proposal",
+    "grammar": "quiet-craft",
+    "type": "Contrast a warm station name with tabular levels; pin the units.",
+    "type_scale": "17px body / 24px section / clamp(2rem,5vw,4rem) display",
+    "spacing": "8px base; 8px within a caption, 24px between choices, 48px before a new section.",
+    "proposed_colors": {
+      "canvas": "#EEE6D8",
+      "text": "#302F2B",
+      "accent": "#6C452F"
+    },
+    "color": "Color the live mix marker. Mark the kept choice separately with words.",
+    "narrow": "Stack the traces against one ruler. Retain Play, both endpoint buttons and Keep.",
+    "sources": [
+      "va-craft",
+      "stripe-press",
+      "wcag22",
+      "opal-table"
+    ]
+  },
+  "motion": {
+    "role": "functional",
+    "settle_ms": 120,
+    "curve": "cubic-bezier(.2,0,0,1)",
+    "why": "Follow input 1:1 with no easing. Settle only the selection marker after release.",
+    "interrupt": "Cancel stale motion on new input. Recompute from the current display, never from an old timer.",
+    "reduced": "0 ms travel. Swap the label and selected marker in place; keep every action."
+  },
+  "interaction": {
+    "trigger": "Move the balance or press a named preset",
+    "anchor": "Sound names, common time ruler and last kept mix",
+    "preview": "Move the seam directly. Show both levels as text. Start audio only on Play.",
+    "commit": "Keep the named balance on explicit activation, not on drag or playback.",
+    "cancel": "Escape or pointercancel restores the pre-drag balance. Stop audio on interruption; never auto-resume.",
+    "keyboard": "Native range, arrows, Home/End and two labeled presets. Give a written listening description.",
+    "touch": "Keep targets separate and visible without hover; test touch as well as keys."
+  },
+  "states": {
+    "loading": "Keep working choices available. Disable only an unavailable candidate and name why.",
+    "empty": "Show which sample needs loading; one working take can still play.",
+    "error": "Keep the balance and descriptions. Offer a fresh Play after audio unlock fails.",
+    "success": "Mark the kept value in words. Give a way to revise it."
+  },
+  "references": [
+    {
+      "code": "1365151233",
+      "app": "SoundCloud",
+      "section": "shots",
+      "legacy": "0448",
+      "inferred": false,
+      "category": "Music",
+      "kind": "sampled-frames",
+      "basis": "A brighter, larger trace and a changing time replace much of the artwork while the total duration stays fixed.",
+      "match_reason": "Brief: sound",
+      "adapt": "Move a value against one stable ruler so the listener can retrace it.",
+      "reject": "Do not dim the other choice or hide playback controls while comparing.",
+      "source": "https://github.com/21ar/open-ui/blob/9cb21bdeb84792eefdb07a08a99145890113c048/guides/references/1365151233/DESIGN.md"
+    },
+    {
+      "code": "1872124092",
+      "app": "Quartr",
+      "section": "shots",
+      "legacy": "1748",
+      "inferred": false,
+      "category": "Finance",
+      "kind": "sampled-frames",
+      "basis": "Time and chapter text change in both directions. The transport controls stay put.",
+      "match_reason": "Brief: ~sound",
+      "adapt": "Keep labels and Play still as the value changes. Give the preview a name as well as a number.",
+      "reject": "Avoid moving or crossfading the only readable value during rapid input.",
+      "source": "https://github.com/21ar/open-ui/blob/9cb21bdeb84792eefdb07a08a99145890113c048/guides/references/1872124092/DESIGN.md"
+    }
+  ],
+  "rehearsal": {
+    "fault": "sticky-preview",
+    "events": [
+      "preview",
+      "cancel"
+    ],
+    "found": true,
+    "reason": "A canceled preview must restore the previous choice, not silently replace it.",
+    "expected": {
+      "stage": "ready",
+      "kept": "initial",
+      "shown": "initial",
+      "requests": 0,
+      "pending": false,
+      "receipt": false,
+      "focus": "origin",
+      "resume": "ready"
+    },
+    "counterexample": {
+      "stage": "ready",
+      "kept": "candidate",
+      "shown": "candidate",
+      "requests": 0,
+      "pending": false,
+      "receipt": false,
+      "focus": "origin",
+      "resume": "ready"
+    }
+  },
+  "status": "model prediction · implementation not tested",
+  "grounding": {
+    "choice": "Task hypothesis from brief + tasks; constraints outrank popularity. Layout, timing and adaptations express proposals, not measured effects.",
+    "references": "Open UI · pinned guides or 2 fps frame samples. ~ marks related words. Tags do not prove user outcomes.",
+    "wcag": "1.4.3, 1.4.10, 1.4.11, 2.1.1, 2.4.7, 2.5.7, 2.5.8, 4.1.3",
+    "standard": "https://www.w3.org/TR/WCAG22/"
+  }
+}

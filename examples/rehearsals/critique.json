@@ -1,0 +1,13 @@
+{
+  "brief": "Reorder a queue by dragging a row. Keep our design and allow cancellation.",
+  "components": ["QueueRow"],
+  "tokens": {"text": "--ink", "space": "--row-gap"},
+  "evidence": {
+    "source": "<style> .row:hover { transition: all 1s; font-size:9px } </style>\n<div class=\"row\" onclick=\"moveUp()\">Move up</div>",
+    "keyboard": false,
+    "trace": [
+      {"event": "preview", "state": "preview"},
+      {"event": "cancel", "state": "ready", "kept": "candidate"}
+    ]
+  }
+}

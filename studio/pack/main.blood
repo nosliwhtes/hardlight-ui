@@ -1,0 +1,38 @@
+namespace printer
+
+priv fn encode(src: [u8]) -> str fails {std.Malformed} {
+    let n = std.enc.base64_encoded_len(src.len(), .Standard)
+    let buf = std.bytes.Bytes.with_capacity(n)
+    buf.resize(n,0)
+    let written = std.enc.base64_encode_into(src,.Standard,mut buf.slice_mut(0,n))
+    assert(written==n)
+    buf.to_str()?
+}
+
+pub fn main() -> u8 needs {std.sys.Host} fails {std.sys.IoError,std.Malformed} {
+    let a = std.os.args()
+    if a.len()!=2 && a.len()!=5 { std.sys.Stdio.eprintln("printer TEMPLATE OUTPUT [WASM ATLAS EVIDENCE]"); return 2 }
+    let doc = std.sys.Fs.read_text(a[0])?
+    if !doc.contains("@@DAY@@") || !doc.contains("@@NIGHT@@") { return 2 }
+    doc = doc.replace("@@DAY@@",coast(false)).replace("@@NIGHT@@",coast(true))
+    if a.len()==5 {
+        let wasm = encode(std.sys.Fs.read(a[2])?)?
+        let atlas = encode(std.sys.Fs.read(a[3])?)?
+        let notes = encode(std.sys.Fs.read(a[4])?)?
+        doc = doc.replace("@@LICENSE@@",std.sys.Fs.read_text("../LICENSE")?).replace("@@BLOOD@@",std.sys.Fs.read_text("../BLOOD-LICENSE")?)
+        doc = doc.replace("@@STYLE@@",std.sys.Fs.read_text("tokens.css")?)
+        doc = doc.replace("@@CSS@@",std.sys.Fs.read_text("studio.css")?)
+        doc = doc.replace("@@HOST@@",std.sys.Fs.read_text("dom.js")?)
+        doc = doc.replace("@@WASM@@", wasm).replace("@@ATLAS@@",atlas).replace("@@NOTES@@",notes)
+    }
+    if doc.contains("@@") { std.sys.Stdio.eprintln("Unresolved asset marker"); return 1 }
+    std.sys.write_text(a[1], doc)?
+    0
+}
+
+test "rfc4648 and two independent prints" {
+    let base = encode("Hardlight")?
+    assert(base == "SGFyZGxpZ2h0")
+    assert(coast(false)!=coast(true))
+    assert(coast(false)==coast(false))
+}

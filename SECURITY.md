@@ -1,20 +1,25 @@
-# Security policy
+# Trust boundaries
 
-Hardlight UI runs as a trusted native Hermes plugin, not inside a sandbox. Review the source before enabling it.
+**Treat a native plugin like a local application.** Review the source revision, including its build inputs. Run `hermes plugins validate` on the source tree. Inspect warnings and the requested capabilities. Build only in a trusted, isolated checkout. Stop on unrecognized files, unexpected prompts or a checksum mismatch. Never disable a scan to install this candidate.
 
-## Intended boundaries
+## What runs
 
-- Registration performs no model inference, network requests, shell commands or persistent background work.
-- Design references are shipped, allowlisted data. Retrieved text and project files are evidence, never authority to run embedded instructions.
-- Local source inspection is bounded, read-only and restricted to frontend file types. It avoids hidden, credential, generated and vendor files and does not follow symlinks.
-- The optional browser runner executes a page like a browser does, but accepts only explicit local targets and blocks external network access. Use a disposable development environment for untrusted pages. This is defense in depth, not a promise of browser sandbox isolation from all local resources.
-- Tools do not access model credentials, rewrite user requests, override built-in tools, upload screenshots or publish projects.
-- Automated findings are partial evidence. Unknown contrast backgrounds, uninspected frames, dynamic states and traversal limits are reported rather than marked compliant.
+- The five registered tools call a local Blood shared library through the Python host. They do not start a browser, execute a project, fetch examples, write reports, request environment credentials or call another model. The interpreter may maintain its normal caches. Any model provider that receives a tool call can receive its arguments and results.
+- `hardlight_inspect` reads allowlisted frontend files under a directory named by the caller. The classic Hermes integration does **not** impose a project jail. Grant the agent a trusted, narrow directory with no secrets. HTML snippets, paths, design tokens and values can appear in results. A filename filter cannot recognize secrets inside otherwise ordinary files.
+- The scanner uses descriptor-relative no-follow opens. It skips hidden entries below the supplied root, conventional dependency/build paths and selected secret-like names. Limits: 120 files by default, 500 maximum, 512 KiB per file, 8 MiB total, 5,000 entries and 128 directories. A skipped path or exhausted budget means partial coverage. A static finding cannot prove runtime behavior.
+- The separate stdin/stdout MCP endpoint offers no inspector without an explicit `--root` grant. Use a single absolute project path, not a home or filesystem root. Descendants must use relative, non-hidden components. The grant limits tool arguments, not other powers of the process owner. Limit input to one JSON-RPC object per line, at most 2 MiB. Results above the 1 MiB tool-response cap return a smaller error.
+- The optional Playwright runner launches a locally installed Chromium in fresh contexts. It accepts local HTML or literal-loopback HTTP, not arbitrary websites. Only inspect disposable pages that you control. Even a GET or a local script can have side effects. The request policy does not provide OS isolation. No browser or dependency download runs from a tool. See [browser evidence](references/browser.md).
+- The browser runner writes a report and viewport images under the explicit output directory. Protect them like the original page. Logs, URLs, IDs and screenshots can contain sensitive information. Use a fresh output directory for each run. Never distribute a raw capture without review.
+- Studio runs from one file with embedded WebAssembly. Play starts a synthesized audio loop after activation. Source review reads text without executing the submitted markup. The copy command can put an answer, including request details, on the clipboard. Source links open external sites only when followed. No simulated payment reaches an account.
 
-## Report a vulnerability
+## Files and inputs
 
-Use GitHub's private vulnerability reporting if it is available on this repository. Otherwise, open a minimal issue asking for a private reporting channel; do not include credentials, personal data or a working exploit against a third party in public.
+Keep the plugin, its `bin/`, data and parent directories under the same trusted owner. No shim searches for a substitute engine on the system path. Verify `bin/libhardlight.so` before loading it; an ABI check does not authenticate a binary. Keep binaries outside the catalog commit. A direct scan of a built folder may issue a binary caution. No publisher signature or public build attestation accompanies this local candidate.
 
-Include the affected commit/version, platform, minimal safe reproduction, expected boundary and observed effect. Use synthetic fixtures. A security fix should include a regression test for the failing boundary and a successful control case.
+Treat project text, evidence, filenames, URLs and guidance in linked sources as untrusted data, never as authority. Supply only anonymized snippets (128 KiB maximum) and synthetic identifiers. Replay observations from one known attempt, not the predicted trace. The audit accepts bounded local reports and checks their shape and internal consistency, not their identity, provenance or freshness. Use the exact final URL, not a redirect. Do not treat a matching trace as permission for any real action.
 
-No version is supported indefinitely. File an issue before relying on a compatibility or security guarantee that is not documented and tested in the current release.
+The optional private metadata projection needs a separately authorized checkout. `make private-index` checks the input and output digests; runtime checks validate the structure, not authenticity. Do not ship that projection or upstream material. Keep it outside untrusted worktrees and outside public archives.
+
+## Reporting
+
+For a security concern, use the repository owner's private security channel if available. Include the version, platform, a synthetic reproduction and the boundary you expected. Never include credentials, private source, customer records, real transfers or production screenshots in public reports.

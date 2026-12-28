@@ -1,0 +1,26 @@
+namespace hardlight
+
+test "a mention need not authorize action, a fallback need not forbid motion" {
+    let closed = interpret(parse(r#"{"brief":"Let me restart a service","context":{"constraints":["No production actions","Illustrative data only"]}}"#))
+    assert(lifecycle(closed)=="route")
+    assert(choose(closed).commit.contains("read-only"))
+    let vague = interpret(parse(r#"{"brief":"Customers find the returns experience confusing. Help."}"#))
+    assert(vague.scene=="clarify")
+    let reduced = interpret(parse(r#"{"brief":"Poster for a gallery launch","context":{"constraints":["A reduced-motion equivalent required"]}}"#))
+    assert(duration(reduced)>0)
+    let special = interpret(parse(r#"{"brief":"Make the filter work. Do not enable payments."}"#))
+    assert(!special.high)
+    let preserve = interpret(parse(r#"{"brief":"A new result list. Preserve input after a failure."}"#))
+    assert(!preserve.preserve)
+}
+
+test "an empty brief cannot claim a task; similar words need not mean the same action" {
+    let retreat = interpret(parse(r#"{"brief":"This filter must not delete the records, just hide archived rows."}"#))
+    assert(!retreat.high && retreat.scene=="filter")
+    let inspect = interpret(parse(r#"{"brief":"Search payment history, no transfers."}"#))
+    assert(!inspect.high)
+    let x = interpret(parse(r#"{"brief":"Do not charge the card. Only compare costs."}"#))
+    assert(!x.high)
+    let y = interpret(parse(r#"{"brief":"Log in to review a bill. Never send a payment."}"#))
+    assert(!y.high)
+}

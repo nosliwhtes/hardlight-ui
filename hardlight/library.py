@@ -1,38 +1,25 @@
-"""Allowlisted, local-only reference lookup. No caller-selected paths."""
+"""Compatibility binding for v0.2 callers and wheel-layout resource tests."""
+
 import json
 from pathlib import Path
 
-_PACKAGE_ROOT = Path(__file__).resolve().parent
-_RESOURCE_ROOT = _PACKAGE_ROOT if (_PACKAGE_ROOT / "data" / "atlas.json").is_file() else _PACKAGE_ROOT.parent
-REFERENCE_TOPICS = ("index", "atlas", "style", "workflow", "navigation", "states", "typography", "color", "motion", "review", "systems", "browser", "layout", "platform", "performance")
+if __package__:
+    from ._abi import call, ROOT
+else:  # Direct resource probes can point at a separate data tree, never a new binary.
+    from hardlight._abi import call, ROOT
+
+_PACKAGE = Path(__file__).resolve().parent
+_BASE = ROOT if __package__ else (_PACKAGE if (_PACKAGE / "data").is_dir() else _PACKAGE.parent)
+REFERENCE_TOPICS = tuple(
+    json.loads((ROOT / "data" / "tools.json").read_text(encoding="utf8"))[0]["parameters"]["properties"]["topic"][
+        "enum"
+    ]
+)
 
 
-def get_reference(topic="index", style=None):
-    """Read shipped guidance and original style grammars; errors are JSON objects."""
-    if not isinstance(topic, str) or topic not in REFERENCE_TOPICS:
-        return {"ok": False, "error": "Unknown topic; choose an available topic", "topics": list(REFERENCE_TOPICS)}
-    try:
-        atlas = json.loads((_RESOURCE_ROOT / "data" / "atlas.json").read_text(encoding="utf-8"))
-        styles = atlas["styles"]
-        ids = [s["id"] for s in styles]
-        if style is not None and (not isinstance(style, str) or style not in ids):
-            return {"ok": False, "error": "Unknown exact style ID", "available_styles": ids}
-        if topic == "index":
-            return {"ok": True, "topic": topic, "topics": list(REFERENCE_TOPICS),
-                    "styles": [{k: s[k] for k in ("id", "name", "family", "surfaces")} for s in styles]}
-        if topic == "atlas":
-            return {"ok": True, "topic": topic, **atlas}
-        if topic == "style":
-            if style is None:
-                return {"ok": False, "error": "topic style requires an exact style ID", "available_styles": ids}
-            selected = next(s for s in styles if s["id"] == style)
-            return {"ok": True, "topic": topic, "style": selected,
-                    "sources": [s for s in atlas["sources"] if s["id"] in selected["source_ids"]]}
-        content = (_RESOURCE_ROOT / "references" / f"{topic}.md").read_text(encoding="utf-8")
-        if topic == "platform":
-            ledger = json.loads((_RESOURCE_ROOT / "data" / "platform-features.json").read_text(encoding="utf-8"))
-            return {"ok": True, "topic": topic, "content": content,
-                    "schema_version": ledger["schema_version"], "features": ledger["features"]}
-        return {"ok": True, "topic": topic, "content": content}
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        return {"ok": False, "error": f"Shipped reference data unavailable or invalid; reinstall the complete Hardlight UI distribution ({type(exc).__name__})"}
+def get_reference(topic="index", style=None, **filters):
+    if filters:
+        if style is not None or topic != "index":
+            return {"ok": False, "error": "Use a craft topic or discovery filters, not both"}
+        return call("reference", filters, base=_BASE)
+    return call("reference", {"topic": topic, "style": style}, base=_BASE)

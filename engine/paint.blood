@@ -1,0 +1,96 @@
+// The browser contributes measurements. Blood decides whether a simple
+// foreground/background comparison can support a claim, and which threshold.
+namespace hardlight.paint
+
+priv fn rgb(css:str) -> str {
+    if !css.starts_with("rgb(") || !css.ends_with(")") || css.len()>48 {return ""}
+    let parts=css[4..css.len()-1].clone().split(",")
+    if parts.len()!=3 {return ""}
+    let digits="0123456789ABCDEF"
+    let out="#"
+    for s in parts {
+        let number=std.num.parse_u64(s.trim()) ?? 256u64
+        if number>255 {return ""}
+        let hi=number/16;let lo=number%16
+        out.push(digits[hi..hi+1]);out.push(digits[lo..lo+1])
+    }
+    out
+}
+
+priv fn unknown(row:std.json.Value,fg:str,bg:str) -> str {
+    if !hardlight.flag(row,"html") {return "non-HTML text paint (including SVG fill/stroke) requires manual inspection"}
+    if fg.is_empty() || rgb(hardlight.txt(row,"fill",""))!=fg {return "text-fill is transparent, unsupported or differs from CSS color; inspect effective glyph paint"}
+    if hardlight.flag(row,"stroked") {return "text-stroke changes glyph paint; inspect fill and stroke contrast manually"}
+    if hardlight.flag(row,"inset") {return "inset box-shadow changes background paint; inspect contrast manually"}
+    if hardlight.flag(row,"clip") {return "background-clip changes background paint; inspect contrast manually"}
+    if bg.is_empty() || hardlight.flag(row,"effects") {return "unsupported paint or transparent foreground/background"}
+    if hardlight.flag(row,"deep") {return "ancestor sample limit"}
+    if hardlight.flag(row,"overlay") {return "possible positioned or pointer-events-none overlay"}
+    if hardlight.flag(row,"outside") {return "outside captured viewport; overlays not checked"}
+    if hardlight.flag(row,"occluded") {return "possible overlay/occlusion"}
+    if !hardlight.arg(row,"size").is_number() || !hardlight.arg(row,"weight").is_number() {return "font metrics unavailable"}
+    ""
+}
+
+// A candidate ancestor color can guide a repair, but never turns the original
+// unknown into a pass. Skip complex layers, overlays and unobserved geometry.
+priv fn backdrop(row:std.json.Value,fg:str) -> str {
+    if hardlight.txt(row,"background","")!="rgba(0, 0, 0, 0)" || hardlight.flag(row,"capped") {return ""}
+    let rows=hardlight.arg(row,"backdrops")
+    if !rows.is_array() || rows.len()>16 {return ""}
+    for i in 0..rows.len() {
+        let item=hardlight.part(rows,i)
+        let color=hardlight.txt(item,"color","")
+        if color=="rgba(0, 0, 0, 0)" {continue}
+        let bg=rgb(color)
+        if !bg.is_empty() && hardlight.flag(item,"covers") && unknown(row,fg,bg).is_empty() {return bg}
+        return ""
+    }
+    ""
+}
+
+pub fn assess(rows:std.json.Value) -> str needs {LibM} {
+    if !rows.is_array() || rows.len()>100 {return hardlight.err("Expected at most 100 DOM paint observations")}
+    let w=std.json.Writer.new();w.begin_object();w.field_bool("ok",true);w.key("items");w.begin_array()
+    let failures:u64=0;let uncertain:u64=0
+    for i in 0..rows.len() {
+        let row=hardlight.part(rows,i)
+        let a=hardlight.txt(row,"foreground","");let b=hardlight.txt(row,"background","")
+        let fg=rgb(a);let bg=rgb(b)
+        let reason=unknown(row,fg,bg)
+        w.begin_object();w.field("tag",hardlight.txt(row,"tag",""));w.field("id",hardlight.txt(row,"id",""))
+        let size=hardlight.arg(row,"size").as_f64() ?? 0.0
+        let weight=hardlight.arg(row,"weight").as_f64() ?? 0.0
+        let limit:f64=if size>=24.0 || (size>=18.666666666666668 && weight>=700.0) {3.0} else {4.5}
+        if !reason.is_empty() {
+            w.field("status","unknown");w.field("reason",reason);uncertain+=1
+            let under=backdrop(row,fg)
+            if !under.is_empty() {
+                let estimated=ratio(fg,under)
+                w.key("ancestor_estimate");w.begin_object();w.field("foreground",fg);w.field("background",under)
+                w.field("ratio",estimated);w.field("threshold",limit);w.field_bool("below_target",estimated<limit)
+                w.field("scope","Transparent chain to an opaque ancestor, not measured pixels. Inspect the rendered layers.")
+                w.end_object()
+            }
+        } else {
+            let value=ratio(fg,bg)
+            if value<limit {failures+=1}
+            w.field("status",if value<limit {"fail"} else {"pass"});w.field("ratio",value);w.field("threshold",limit)
+            w.field("foreground",a);w.field("background",b)
+        }
+        w.end_object()
+    }
+    w.end_array();w.field("failed",failures);w.field("uncertain",uncertain);w.end_object();w.finish()
+}
+
+test "opaque sRGB only; reject fallbacks and alpha" {
+    assert(rgb("rgb(255, 17, 0)")=="#FF1100")
+    assert(rgb("rgba(0,0,0,0.5)").is_empty())
+    assert(rgb("rgb(0, -1, 999)").is_empty())
+    assert(rgb("oklch(.2 0 0)").is_empty())
+    provide {LibM} {
+        let r=hardlight.parse(assess(hardlight.parse(r#"[{"html":true,"fill":"rgb(0,0,0)","foreground":"rgb(0,0,0)","background":"rgb(255,255,255)","size":16,"weight":400},{}]"#)))
+        assert(hardlight.num(r,"uncertain",99)==1)
+        assert(hardlight.txt(hardlight.part(hardlight.arg(r,"items"),0),"status","")=="pass")
+    }
+}

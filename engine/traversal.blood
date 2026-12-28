@@ -1,0 +1,147 @@
+// Linux descriptor-relative walker. Count entries before pushing work and keep
+// the same descriptor for kind, size and content. Never call code in the tree.
+namespace hardlight.scan
+
+pub const FILE_LIMIT:u64=524288
+pub const TOTAL_LIMIT:u64=8388608
+pub const ENTRY_LIMIT:u64=5000
+pub const DIR_LIMIT:u64=128
+
+priv struct Scan {
+    inventory:Vec<str>, tokens:Vec<str>, findings:Vec<str>, skipped:Vec<str>,
+    entries_seen:u64=0, directories_seen:u64=0, bytes_read:u64=0, budget_hit:bool=false,
+    design:bool=false, patterns:Vec<str>, attempts:u64=0
+}
+
+priv fn skip(mut s:Scan, path:str, reason:str) {
+    s.skipped.push("{\"path\":${std.json.encode(path)},\"reason\":${std.json.encode(reason)}}")
+}
+priv fn stop_at(mut s:Scan,path:str,why:str) {s.budget_hit=true;skip(mut s,path,why)}
+
+priv fn secret(lname:str) -> bool {
+    let consecutive=lname.replace("-",".").replace("_",".")
+    let private_key=consecutive.replace("private.key","privatekey")
+    for name in private_key.split(".") {
+        if hardlight.in_set(name,"secret|secrets|credential|credentials|token|tokens|password|passwords|privatekey|privatekeys") { return true }
+    }
+    false
+}
+
+priv fn excluded(name:str) -> bool {
+    name.starts_with(".") || secret(name) || hardlight.in_set(name,"node_modules|vendor|dist|build|coverage|out|target|bower_components|__pycache__|venv|env|secrets|credentials")
+}
+
+pub fn denied_component(name:str) -> bool { excluded(std.text.ascii_lower_str(name)) }
+
+priv fn extension(name:str) -> str {
+    for ext in [".html",".htm",".css",".scss",".sass",".less",".js",".jsx",".ts",".tsx",".vue",".svelte"] {
+        if name.ends_with(ext) { return ext.clone() }
+    }
+    ""
+}
+
+priv fn file(dir:std.os.DirFd, name:str, path:str, size:i64, max_files:u64, mut s:Scan) needs {std.sys.Host,std.os.Libc} {
+    let ext=extension(std.text.ascii_lower_str(name))
+    if ext.is_empty() {skip(mut s,path,"unsupported extension");return}
+    if s.inventory.len()>=max_files || s.attempts>=500 {stop_at(mut s,path,"file count budget");return}
+    if size<0 || size.to_u64()>FILE_LIMIT {skip(mut s,path,"file exceeds 512 KiB");return}
+    if size.to_u64()>TOTAL_LIMIT-s.bytes_read {stop_at(mut s,path,"total byte budget");return}
+    s.attempts+=1
+    let fd = try {std.os.DirFd.borrow_dir(dir).open_at_bytes(name,std.sys.open_flags(.ReadNonBlockNoFollow),0u32)?}
+        catch {std.os.Errno{..}=>{skip(mut s,path,"unreadable or changed: OSError");return}}
+    let available=std.num.min(FILE_LIMIT,TOTAL_LIMIT-s.bytes_read)
+    let data = try {std.sys.Fs.read_regular_bounded_fd(fd,available)?} catch {std.sys.IoError{..}=>{
+        std.os.close_quiet(move fd)
+        stop_at(mut s,path,"file changed or exceeds size budget"); return
+    }}
+    std.os.close_quiet(move fd)
+    s.bytes_read+=data.len()
+    for b in data.view_of() { if b==0 {skip(mut s,path,"binary content");return} }
+    let text=try {data.to_str()?} catch {std.Malformed{..}=>{skip(mut s,path,"unsupported encoding; requires UTF-8");return}}
+    s.inventory.push("{\"path\":${std.json.encode(path)},\"bytes\":${text.len()},\"extension\":${std.json.encode(ext)}}")
+    if analyze(path,text,mut s.tokens,mut s.findings) {stop_at(mut s,path,"signal or token length budget")}
+    if s.design {
+        if s.patterns.len()>=200 {stop_at(mut s,path,"design findings budget");return}
+        let findings=hardlight.parse(hardlight.critique.examine(path,text))
+        if !findings.is_array() {skip(mut s,path,"design heuristics unavailable");return}
+        for i in 0..findings.len() {
+            if s.patterns.len()>=200 {stop_at(mut s,path,"design findings budget");break}
+            s.patterns.push(hardlight.part(findings,i).encode())
+        }
+    }
+}
+
+priv fn visit(dir:std.os.DirFd,name:str,parent:str,max_files:u64,mut s:Scan) needs {std.sys.Host,std.os.Libc} {
+    let path=if parent.is_empty() {name.clone()} else {"$parent/$name"}
+    if path.len()>1024 {stop_at(mut s,path,"relative path length budget");return}
+    if excluded(std.text.ascii_lower_str(name)) {skip(mut s,path,"hidden, secret, vendor or build path");return}
+    let st=try { std.os.DirFd.borrow_dir(dir).fstatat(name,std.os.AT_SYMLINK_NOFOLLOW)? }
+        catch { std.os.Errno{..}=>{skip(mut s,path,"unreadable or changed: OSError");return} }
+    let kind=std.sys.stat_mode(st)/4096u16
+    if kind==10 {skip(mut s,path,"symlink");return}
+    if kind==4 {
+        if s.directories_seen>=DIR_LIMIT {stop_at(mut s,path,"directory budget");return}
+        let child=try {dir.open_dir_at_nofollow(name)?} catch {std.os.Errno{..}=>{skip(mut s,path,"unreadable or changed: OSError");return}}
+        walk(child,path,max_files,mut s)
+        std.os.DirFd.close_quiet(move child)
+    } else if kind==8 { file(dir,name,path,std.sys.stat_size(st),max_files,mut s) }
+    else {skip(mut s,path,"not a regular file")}
+}
+
+priv fn walk(dir:std.os.DirFd,parent:str,max_files:u64,mut s:Scan) needs {std.sys.Host,std.os.Libc} {
+    s.directories_seen+=1
+    let names=Vec.new<str>()
+    let cur=std.os.DirCursor.new()
+    let buf=std.bytes.Bytes.new()
+    let rel=if parent.is_empty() {"."} else {parent.clone()}
+    loop {
+        let next=try {cur.next(dir,mut buf,16384)?} catch {std.os.Errno{..}=>{skip(mut s,rel,"directory unavailable: OSError");break}}
+        let .Some(e)=next else {break}
+        if s.entries_seen>=ENTRY_LIMIT {stop_at(mut s,rel,"entry budget");break}
+        s.entries_seen+=1
+        let name=try {std.text.from_utf8_slice(buf.view_range(e.name_off,e.name_off+e.name_len))?}
+            catch {std.Malformed{..}=>{skip(mut s,rel,"non-UTF-8 entry name");continue}}
+        names.push(move name)
+    }
+    names.sort()
+    for name in names {visit(dir,name,parent,max_files,mut s)}
+}
+
+priv fn root_error(code:i32) -> str {
+    let why=if code==2 {"FileNotFoundError"} else if code==20 {"NotADirectoryError"} else if code==13 {"PermissionError"} else if code==22 {"ValueError"} else {"OSError"}
+    hardlight.err("root must be readable and contain no symlink components ($why)")
+}
+
+pub fn inspect(root:str,max_files:u64, include_design:bool) -> str needs {std.sys.Host,std.os.Libc} {
+    if max_files<1 || max_files>500 {return hardlight.err("max_files must be an integer in 1..500")}
+    if hardlight.blank(root) {return hardlight.err("root must be an existing local directory path")}
+    if root.len()>4096 {return root_error(22)}
+    for c in root.chars() {if c==0 {return root_error(22)}}
+    let base=if std.path.is_abs(root) {"/"} else {"."}
+    let mutdir=try {std.os.DirFd.open_dir_nofollow(base)?} catch {std.os.Errno{code}=>return root_error(code)}
+    let parts=std.path.normalize(root).split("/")
+    if parts.len()>256 {std.os.DirFd.close_quiet(move mutdir);return root_error(22)}
+    for p in parts {
+        if p.is_empty() || p=="." {continue}
+        let safe=std.text.ascii_lower_str(p)
+        if secret(safe) || hardlight.in_set(safe,".ssh|.gnupg|.aws|.password-store") {std.os.DirFd.close_quiet(move mutdir);return hardlight.err("Sensitive directory excluded from inspection")}
+        let next=try {mutdir.open_dir_at_nofollow(p)?} catch {std.os.Errno{code}=>{std.os.DirFd.close_quiet(move mutdir);return root_error(code)}}
+        std.os.DirFd.close_quiet(move mutdir);mutdir=move next
+    }
+    let s=Scan {inventory:[], tokens:[], findings:[], skipped:[], patterns:[], design:include_design}
+    walk(mutdir,"",max_files,mut s)
+    std.os.DirFd.close_quiet(move mutdir)
+    finish_scan(s,max_files)
+}
+
+priv fn finish_scan(s:Scan,max_files:u64) -> str {
+    let inv=std.text.join(s.inventory,",")
+    let toks=std.text.join(s.tokens,",")
+    let finds=std.text.join(s.findings,",")
+    let skips=std.text.join(s.skipped,",")
+    let partial=s.budget_hit || !s.skipped.is_empty()
+    let bh=s.budget_hit
+    let extra=if s.design {",\"design_findings\":[${std.text.join(s.patterns,",")}]"} else {""}
+  let cov = "{\"partial\":${partial},\"budget_hit\":${bh},\"entries_seen\":${std.text.show(s.entries_seen)},\"directories_seen\":${std.text.show(s.directories_seen)},\"bytes_read\":${std.text.show(s.bytes_read)},\"files_read\":${std.text.show(s.inventory.len())},\"max_files\":${std.text.show(max_files)},\"limits\":{\"file_bytes\":524288,\"total_bytes\":8388608,\"entries\":5000,\"directories\":128},\"limitations\":[\"Static advisory checks only; no project code, routes or styles are executed.\",\"JSX/TSX, framework markup and CSS tokens are heuristic; comments and strings may match.\",\"No cascade, visual quality, computed contrast, task success or WCAG conformance is established.\",\"Only allowlisted UTF-8 frontend files are inspected; exclusions and budget truncation are not a clean pass.\"]}"
+  "{\"ok\":true,\"inventory\":[${inv}],\"tokens\":[${toks}],\"findings\":[${finds}],\"skipped\":[${skips}],\"coverage\":${cov}${extra}}"
+}

@@ -1,0 +1,34 @@
+/* Hallmark · Split Studio · custom tide-table palette · N9 and Ft2.
+   A first-time listener, a cautious operator and an agent share one evidence rail. */
+:root {
+  --paper: #f6f4ed;
+  --white: #fffef9;
+  --ink: #112832;
+  --muted: #465960;
+  --pale: #e9e8de;
+  --rule: #b4b8af;
+  --anchor: #a5351e;
+  --ochre: #fcbe5b;
+  --quiet: #135948;
+  --sea: #214e72;
+  --mint: #def0df;
+  --sky: #edf3f6;
+  --clay: #f5e5d4;
+  --focus: #094eae;
+  --display: Georgia, Gelasio, 'Liberation Serif', serif;
+  --body: Inter, 'Segoe UI', Arial, sans-serif;
+  --mono: 'SFMono-Regular', 'Liberation Mono', Consolas, monospace;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+  --measure: 76rem;
+  --corner: 5px;
+  --settle: 120ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}

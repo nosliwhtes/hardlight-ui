@@ -1,0 +1,186 @@
+namespace hardlight.paint
+
+pub fn valid_hex(s: str) -> bool {
+    let n: u64 = s.len()
+    if n == 4 || n == 7 {
+    } else {
+        return false
+    }
+    if std.text.byte(s, 0) != 35 {
+        return false
+    }
+    let i: u64 = 1
+    while i < n {
+        let b: u8 = std.text.byte(s, i)
+        let digit: bool = b >= 48 && b <= 57
+        let lo: bool = b >= 97 && b <= 102
+        let hi: bool = b >= 65 && b <= 70
+        if digit || lo || hi {
+        } else {
+            return false
+        }
+        i = i + 1
+    }
+    true
+}
+
+priv fn hex_val(b: u8) -> u64 {
+    if b >= 48 && b <= 57 {
+        (b - 48).to_u64()
+    } else if b >= 97 && b <= 102 {
+        (b - 87).to_u64()
+    } else {
+        (b - 55).to_u64()
+    }
+}
+
+priv fn channel(s: str, at: u64, wide: bool) -> f64 {
+    let hi: u64 = hex_val(std.text.byte(s, at))
+    let lo: u64 = if wide { hex_val(std.text.byte(s, at + 1)) } else { hi }
+    let v: u64 = hi * 16 + lo
+    v.to_f64() / 255.0
+}
+
+extern service LibM {
+    fn c_pow(x: f64, y: f64) -> f64 = "pow";
+}
+
+priv fn lin(c: f64) -> f64 needs { LibM } {
+    if c <= 0.04045 {
+        c / 12.92
+    } else {
+        LibM.c_pow((c + 0.055) / 1.055, 2.4)
+    }
+}
+
+priv fn luminance(s: str) -> f64 needs { LibM } {
+    let n: u64 = s.len()
+    let wide: bool = n == 7
+    let r: f64 = channel(s, 1, wide)
+    let g: f64 = channel(s, if wide { 3 } else { 2 }, wide)
+    let b: f64 = channel(s, if wide { 5 } else { 3 }, wide)
+    // Match CPython 3.12+ builtin sum() (Neumaier-compensated) bit-exactly:
+    // the oracle computes sum(l*w for ...) with compensation, not a naive fold.
+    let p0: f64 = lin(r) * 0.2126
+    let p1: f64 = lin(g) * 0.7152
+    let p2: f64 = lin(b) * 0.0722
+    let s0: f64 = 0.0 + p0
+    let c0: f64 = (0.0 - s0) + p0
+    let s1: f64 = s0 + p1
+    let c1: f64 = if std.f64.abs(s0) >= std.f64.abs(p1) { c0 + ((s0 - s1) + p1) } else { c0 + ((p1 - s1) + s0) }
+    let s2: f64 = s1 + p2
+    let c2: f64 = if std.f64.abs(s1) >= std.f64.abs(p2) { c1 + ((s1 - s2) + p2) } else { c1 + ((p2 - s2) + s1) }
+    s2 + c2
+}
+
+pub fn ratio(a: str, b: str) -> f64 needs { LibM } {
+    let la: f64 = luminance(a)
+    let lb: f64 = luminance(b)
+    let hi: f64 = if la > lb { la } else { lb }
+    let lo: f64 = if la > lb { lb } else { la }
+    (hi + 0.05) / (lo + 0.05)
+}
+
+priv fn threshold(role: str) -> f64 {
+    if role == "large_text" || role == "ui" {
+        3.0
+    } else {
+        4.5
+    }
+}
+
+priv fn str_field(o: std.json.Value, key: str) -> Option<str> {
+    let v = try { o.get(key)? } catch { std.NotFound { .. } => { return Option.None } }
+    v.as_str()
+}
+
+priv fn pair_at(pairs: std.json.Value, i: u64) -> Option<std.json.Value> {
+    let v = try { pairs.at(i)? } catch { std.NotFound { .. } => { return Option.None } }
+    Option.Some(v)
+}
+
+pub fn contrast(pairs: std.json.Value) -> str needs { LibM } {
+    if !pairs.is_array() {
+        return "{\"ok\":false,\"error\":\"pairs must be an array of 1..100 color pairs\"}"
+    }
+    let n: u64 = pairs.len()
+    if n < 1 || n > 100 {
+        return "{\"ok\":false,\"error\":\"pairs must be an array of 1..100 color pairs\"}"
+    }
+    let w: std.json.Writer = std.json.Writer.new()
+    w.begin_object()
+    w.field_bool("ok", true)
+    w.key("pairs")
+    w.begin_array()
+    let i: u64 = 0
+    while i < n {
+        let po: Option<std.json.Value> = pair_at(pairs, i)
+        if po is Option.Some(p) {
+            if !p.is_object() {
+                return "{\"ok\":false,\"error\":\"pairs[${std.text.show(i)}] must be an object\"}"
+            }
+            let fg: str = ""
+            let fg_ok: bool = false
+            let fo: Option<str> = str_field(p, "foreground")
+            if fo is Option.Some(fv) {
+                fg = fv
+                fg_ok = valid_hex(fv)
+            }
+            if !fg_ok {
+                return "{\"ok\":false,\"error\":\"pairs[${std.text.show(i)}].foreground must be opaque #RGB or #RRGGBB\"}"
+            }
+            let bg: str = ""
+            let bg_ok: bool = false
+            let bo: Option<str> = str_field(p, "background")
+            if bo is Option.Some(bv) {
+                bg = bv
+                bg_ok = valid_hex(bv)
+            }
+            if !bg_ok {
+                return "{\"ok\":false,\"error\":\"pairs[${std.text.show(i)}].background must be opaque #RGB or #RRGGBB\"}"
+            }
+            let role: str = ""
+            let role_ok: bool = false
+            let ro: Option<str> = str_field(p, "role")
+            if ro is Option.Some(rv) {
+                role = rv
+                role_ok = rv == "text" || rv == "large_text" || rv == "ui"
+            }
+            if !role_ok {
+                return "{\"ok\":false,\"error\":\"pairs[${std.text.show(i)}].role must be text, large_text or ui\"}"
+            }
+            let lbl: str = ""
+            let has_label: bool = false
+            let lo2: Option<str> = str_field(p, "label")
+            if lo2 is Option.Some(lv) {
+                lbl = lv
+                has_label = true
+            } else {
+                if p.get_view("label").is_some() {
+                    return "{\"ok\":false,\"error\":\"pairs[${std.text.show(i)}].label must be a string\"}"
+                }
+            }
+            let r: f64 = ratio(fg, bg)
+            let th: f64 = threshold(role)
+            let st: str = if r >= th { "pass" } else { "fail" }
+            w.begin_object()
+            w.field_str("foreground", fg)
+            w.field_str("background", bg)
+            w.field_str("role", role)
+            w.field_f64("ratio", r)
+            w.field_f64("threshold", th)
+            w.field_str("status", st)
+            if has_label {
+                w.field_str("label", lbl)
+            }
+            w.end_object()
+        } else {
+            return "{\"ok\":false,\"error\":\"pairs[${std.text.show(i)}] must be an object\"}"
+        }
+        i = i + 1
+    }
+    w.end_array()
+    w.field_str("coverage", "Opaque sRGB pairs only; role supplied by caller. Not a WCAG conformance audit.")
+    w.end_object()
+    w.finish()
+}

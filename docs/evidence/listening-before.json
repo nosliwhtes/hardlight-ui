@@ -1,0 +1,363 @@
+{
+  "ok": true,
+  "brief": "Help me pick a sound for tonight.",
+  "surface": "product",
+  "authority": "greenfield",
+  "preserve_incumbent": false,
+  "authority_guidance": "Confirm retained constraints before adopting a new direction.",
+  "missing_context": [
+    "Audience, primary jobs, content inventory and available asset rights require confirmation."
+  ],
+  "context": {},
+  "design_contract": {
+    "status": "awaiting_host_authorship",
+    "instruction": "Complete these decisions using the supplied facts and actual project. Reference candidates are not original concepts or a completed design.",
+    "decisions": [
+      {
+        "id": "thesis",
+        "status": "not_authored",
+        "prompt": "Name the subject-specific idea, the primary user job and the real object, content or proof artifact that makes the idea visible."
+      },
+      {
+        "id": "structure",
+        "status": "not_authored",
+        "prompt": "Compare three concepts that differ in at least two of composition, sequence, density, assets or interaction. State each task tradeoff and select one."
+      },
+      {
+        "id": "invariants",
+        "status": "not_authored",
+        "prompt": "Define alignment, hierarchy, type roles, semantic color and spacing rules that remain coherent beyond the opening screen."
+      },
+      {
+        "id": "signature",
+        "status": "not_authored",
+        "prompt": "Choose one recognizable interaction or material gesture serving a real job; specify its immediate, keyboard and reduced-motion equivalents."
+      },
+      {
+        "id": "mobile",
+        "status": "not_authored",
+        "prompt": "Describe the narrow-screen transformation: content priority, grouping, navigation and artwork. Include long copy, text resizing and relevant writing directions."
+      },
+      {
+        "id": "budget",
+        "status": "not_authored",
+        "prompt": "Choose browser support, asset/font/effect budgets and baseline fallbacks. Separate proposed targets from measured evidence."
+      },
+      {
+        "id": "critique",
+        "status": "not_authored",
+        "prompt": "Try an unrelated subject name: identify which decisions would have to change. Revise generic decisions; record a real risk and the observation that would challenge it."
+      }
+    ]
+  },
+  "craft_references": [
+    "layout",
+    "platform",
+    "typography",
+    "color",
+    "motion",
+    "performance"
+  ],
+  "verification_matrix": [
+    {
+      "check": "tasks",
+      "status": "not_run",
+      "evidence_needed": "Primary/recovery paths, direct URLs, Back/Forward and applicable state transitions."
+    },
+    {
+      "check": "responsive",
+      "status": "not_run",
+      "evidence_needed": "Initial and engaged wide, narrow and intermediate views; 320 CSS pixel reflow, long copy and text resizing."
+    },
+    {
+      "check": "input",
+      "status": "not_run",
+      "evidence_needed": "Keyboard order, visible/unobscured focus, touch alternatives and relevant target-size exceptions."
+    },
+    {
+      "check": "preferences",
+      "status": "not_run",
+      "evidence_needed": "Reduced motion, forced colors, supported themes and fallback fonts; preserve information and controls."
+    },
+    {
+      "check": "platform",
+      "status": "not_run",
+      "evidence_needed": "Chosen capabilities detected in the target browsers and exercised with enhancements unavailable."
+    },
+    {
+      "check": "paint",
+      "status": "not_run",
+      "evidence_needed": "Actual supported color pairs and roles; unsupported syntax or composite paint stays unknown."
+    },
+    {
+      "check": "performance",
+      "status": "not_run",
+      "evidence_needed": "Asset bytes and reproducible lab observations with device/build context; field metrics require real visits."
+    },
+    {
+      "check": "composition",
+      "status": "not_run",
+      "evidence_needed": "Human review against the authored premise and real content; no numerical beauty score."
+    }
+  ],
+  "candidates": [
+    {
+      "id": "systemic-product",
+      "name": "Systemic Product / The Working Desk",
+      "family": "Task-first application systems",
+      "surfaces": [
+        "product"
+      ],
+      "thesis": "Make the work scene immediately understandable: stable navigation establishes scope, a clear workspace carries the task and restrained personality comes from exact content and behavior rather than copied SaaS chrome.",
+      "composition": [
+        "Separate organization/project scope from the local view. Use a labeled persistent rail for stable destinations and a compact page header for the current object and its actions.",
+        "Choose a primary work form—queue, board, calendar, editor or split view—from the job rather than defaulting to a metric dashboard.",
+        "Put selection-dependent actions next to the selected work and keep global creation distinct. An optional inspector may explain an object without squeezing the main task below a useful width.",
+        "Use row grouping, section headings and whitespace before nested cards; disclose secondary metadata without removing essential comparison fields."
+      ],
+      "typography": "Use a UI family that holds labels, mixed scripts, numerals and punctuation at practical sizes. Set a clear title/body/label/data hierarchy, tabular figures where alignment matters and readable secondary text. Compact mode is a deliberate user/task choice, not a reason to shrink every control.",
+      "palette": {
+        "canvas": "#F5F6F8",
+        "text": "#202733",
+        "accent": "#304CA6"
+      },
+      "material": "Quiet opaque layers, crisp separators and a small subject-specific illustration only where it helps first use or explanation. Shadows identify actual overlays; blur and glass are optional only if focus and contrast remain reliable.",
+      "motion": "Use short transitions to explain selection, panel opening and saved status. Never animate the whole queue on refresh; reduced motion keeps selection and status changes immediate.",
+      "interaction": "Real routes, explicit current project, visible local filters and preserved Back/Forward state are primary. Offer keyboard shortcuts as accelerators with discoverable buttons; maintain focus across edits and provide undo for reversible actions. Do not infer that Linear's visual refresh solved its deeper navigation issues.",
+      "mobile": "Change the split view into list/detail routes with a labeled return, persist filters and scroll position, and expose essential global destinations in a compact labeled navigation. A rail shrunk to unexplained icons is not an adaptation.",
+      "use_when": "People return to perform specific operations and need stable scope, state and recovery across many views.",
+      "avoid_when": "The surface is an immersive portfolio, the task does not justify persistent chrome, or a visual redesign is being substituted for an unresolved information architecture.",
+      "signature": "The selected object, current scope and next useful action form one unmistakable working triangle across all views.",
+      "source_ids": [
+        "linear-redesign",
+        "fluent-layout",
+        "material-rail",
+        "apg-disclosure",
+        "linear-home"
+      ],
+      "sources": [
+        {
+          "id": "apg-disclosure",
+          "title": "WAI APG — Example Disclosure Navigation Menu",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/",
+          "kind": "standard"
+        },
+        {
+          "id": "material-rail",
+          "title": "Material Design 3 — Navigation rail overview",
+          "url": "https://m3.material.io/components/navigation-rail/overview",
+          "kind": "design-system"
+        },
+        {
+          "id": "fluent-layout",
+          "title": "Fluent 2 — Layout",
+          "url": "https://fluent2.microsoft.design/layout",
+          "kind": "design-system"
+        },
+        {
+          "id": "linear-redesign",
+          "title": "Linear — How we redesigned the Linear UI (part II), March 28, 2024",
+          "url": "https://linear.app/now/how-we-redesigned-the-linear-ui",
+          "kind": "product"
+        },
+        {
+          "id": "linear-home",
+          "title": "Linear — Current product homepage",
+          "url": "https://linear.app/",
+          "kind": "product"
+        }
+      ],
+      "adaptation": "Reference grammar only: develop a thesis and real asset plan for the exact brief; do not copy a source site."
+    },
+    {
+      "id": "data-atelier",
+      "name": "Data Atelier / The Evidence Bench",
+      "family": "Analytical information design",
+      "surfaces": [
+        "product",
+        "reading"
+      ],
+      "thesis": "Put the question and its evidence in the same visual field; analytical craft comes from meaningful comparison, traceable values and honest uncertainty, not a dashboard of impressive-looking numbers.",
+      "composition": [
+        "Open with the question, data scope and time range, followed by the single comparison that can answer it. Do not lead with arbitrary KPI tiles.",
+        "Align a chart, an explanatory annotation and a supporting table on a shared measure; give the table enough width for actual comparison.",
+        "Use a persistent filter strip with active values, reset and clear units. Show missing or excluded observations beside the result rather than in a hidden footnote.",
+        "Separate exploration from export or saved reports, and keep source/provenance reachable from the result itself."
+      ],
+      "typography": "Use a clear sans for annotations and tabular numerals for aligned values; a reading serif may carry the analytical argument. Prefer direct labels over tiny legends. Right-align comparable quantities, show units in headers and choose precision from measurement quality rather than a uniform decimal count.",
+      "palette": {
+        "canvas": "#F4F1EB",
+        "text": "#222B32",
+        "accent": "#275B86"
+      },
+      "material": "Original charts of real or clearly labeled illustrative data. Semantic series colors, direct annotations and restrained rules expose comparison; no pseudo-scientific grid wallpaper, unexplained sparklines or fabricated performance metrics.",
+      "motion": "Transition only when it clarifies a change in data scope; show updating and stale states separately. Pause live feeds on demand. Reduced motion replaces chart interpolation with direct redraw and a textual result summary.",
+      "interaction": "Sorting controls name the column and expose direction; selection is distinct from row navigation. Show filtered result counts and zero-result recovery. Provide an accessible table or summary for charts; tooltips cannot contain the only available value.",
+      "mobile": "Prioritize the analytical question and key comparison, then let users choose columns or open row detail. Preserve a horizontally scrollable semantic table when comparison truly requires it; do not transform every data cell into a disconnected card.",
+      "use_when": "A decision depends on comparisons, scope and provenance; the underlying data and its limitations can be explained.",
+      "avoid_when": "The content has no analytical question, a metric display is merely decorative, or the data is too uncertain to support the implied precision.",
+      "signature": "Each major finding sits beside the exact comparison, units and source that permit a reader to challenge it.",
+      "source_ids": [
+        "carbon-table",
+        "fluent-layout",
+        "wcag22",
+        "linear-redesign"
+      ],
+      "sources": [
+        {
+          "id": "wcag22",
+          "title": "W3C — Web Content Accessibility Guidelines 2.2",
+          "url": "https://www.w3.org/TR/WCAG22/",
+          "kind": "standard"
+        },
+        {
+          "id": "fluent-layout",
+          "title": "Fluent 2 — Layout",
+          "url": "https://fluent2.microsoft.design/layout",
+          "kind": "design-system"
+        },
+        {
+          "id": "carbon-table",
+          "title": "Carbon Design System — Data table",
+          "url": "https://www.carbondesignsystem.com/building-blocks/core/components/data-table",
+          "kind": "design-system"
+        },
+        {
+          "id": "linear-redesign",
+          "title": "Linear — How we redesigned the Linear UI (part II), March 28, 2024",
+          "url": "https://linear.app/now/how-we-redesigned-the-linear-ui",
+          "kind": "product"
+        }
+      ],
+      "adaptation": "Reference grammar only: develop a thesis and real asset plan for the exact brief; do not copy a source site."
+    },
+    {
+      "id": "wayfinding",
+      "name": "Wayfinding / The Legible Route",
+      "family": "Destination and service architecture",
+      "surfaces": [
+        "product",
+        "reading",
+        "marketing"
+      ],
+      "thesis": "Let people know where they are, what is available and how to recover; the visual identity grows out of a consistent route language, not a decorative map metaphor.",
+      "composition": [
+        "State the current place or task as the page heading; give local choices a consistent region and show the parent destination when the hierarchy matters.",
+        "Group destinations by visitor intent or object, not the organization's internal departments. Give each route a short label and enough description to disambiguate.",
+        "For a flexible multi-session service, show a task ledger with truthful status and dependencies; for an obligatory sequence, use a step structure instead of a misleading freely navigable task list.",
+        "Use signs, numbering and route lines only when they encode actual hierarchy, sequence or state. Keep a clear completion or return destination at every terminal page."
+      ],
+      "typography": "Choose readable open forms and a generous distinction between destination, description and status. Test labels out of context: 'Manage' is insufficient without an object. Avoid uppercase paragraphs; give long place names room to wrap and make route numbers visually subordinate to their names.",
+      "palette": {
+        "canvas": "#F5F2E8",
+        "text": "#212C30",
+        "accent": "#174F76"
+      },
+      "material": "A small vocabulary of directional marks, region labels and contrast bands. Icons reinforce words; color does not independently define the route. This is an interpretation of signage discipline, not an attempt to reproduce a transit brand.",
+      "motion": "Keep location changes direct, with a stable header and purposeful focus destination. A progress line updates only after real completion. Reduced motion removes travel but preserves current-location and status feedback.",
+      "interaction": "Use semantic links, disclosure buttons for optional route groups and aria-current for the active page. Include direct entry, permission errors, unavailable destinations and Back/Forward in the route plan. Search supplements browse and never becomes the only way to reach core tasks.",
+      "mobile": "Retain destination names and route hierarchy; a contents disclosure or task sheet can replace the wide rail. Surface current location outside closed navigation. Fixed bars must not obscure keyboard focus or completion messages.",
+      "use_when": "The hard part is choosing a destination, understanding a service or resuming work across several visits and routes.",
+      "avoid_when": "A route diagram adds needless abstraction to a simple page, or a forced stepper prevents legitimate nonlinear work.",
+      "signature": "A stable location strip and a truthful task ledger make the next decision visible without requiring the visitor to remember the site map.",
+      "source_ids": [
+        "cooper-vignelli",
+        "govuk-tasks",
+        "govuk-errors",
+        "apg-disclosure",
+        "wcag22",
+        "govuk-service"
+      ],
+      "sources": [
+        {
+          "id": "wcag22",
+          "title": "W3C — Web Content Accessibility Guidelines 2.2",
+          "url": "https://www.w3.org/TR/WCAG22/",
+          "kind": "standard"
+        },
+        {
+          "id": "apg-disclosure",
+          "title": "WAI APG — Example Disclosure Navigation Menu",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/",
+          "kind": "standard"
+        },
+        {
+          "id": "govuk-tasks",
+          "title": "GOV.UK Design System — Task list",
+          "url": "https://design-system.service.gov.uk/components/task-list/",
+          "kind": "design-system"
+        },
+        {
+          "id": "govuk-errors",
+          "title": "GOV.UK Design System — Error summary",
+          "url": "https://design-system.service.gov.uk/components/error-summary/",
+          "kind": "design-system"
+        },
+        {
+          "id": "cooper-vignelli",
+          "title": "Cooper Hewitt — Remembering Massimo Vignelli (1931–2014)",
+          "url": "https://www.cooperhewitt.org/2014/05/27/remembering-massimo-vignelli-1931-2014/",
+          "kind": "art-reference"
+        },
+        {
+          "id": "govuk-service",
+          "title": "GOV.UK Design System — Service navigation",
+          "url": "https://design-system.service.gov.uk/components/service-navigation/",
+          "kind": "design-system"
+        }
+      ],
+      "adaptation": "Reference grammar only: develop a thesis and real asset plan for the exact brief; do not copy a source site."
+    }
+  ],
+  "ia_questions": [
+    "Who is using this surface and what job must they finish?",
+    "Which destinations and direct links support each primary task?",
+    "What labels, current-location cues and Back/Forward behavior are needed?",
+    "How does mobile navigation preserve the same destinations?",
+    "How do search, filters, permissions and recovery persist or reset?"
+  ],
+  "state_matrix": [
+    {
+      "state": "default",
+      "requirement": "Show meaningful content and primary task."
+    },
+    {
+      "state": "loading",
+      "requirement": "Explain progress without hiding current location."
+    },
+    {
+      "state": "empty",
+      "requirement": "Explain why and offer a real next action."
+    },
+    {
+      "state": "error",
+      "requirement": "Preserve input and provide actionable recovery."
+    },
+    {
+      "state": "success",
+      "requirement": "Confirm the action and its next destination."
+    },
+    {
+      "state": "permission",
+      "requirement": "Explain unavailable actions and allowed alternatives."
+    },
+    {
+      "state": "keyboard",
+      "requirement": "Visible focus, logical order and no traps."
+    }
+  ],
+  "asset_plan": "Inventory real owned/licensed imagery, diagrams and content; use labeled placeholders until assets exist. Never invent testimonials, metrics or evidence.",
+  "signature_plan": "Choose one coherent structural signature from a candidate and connect it to the primary user job, not decoration alone.",
+  "verification_plan": [
+    "Map destinations and primary task paths before styling.",
+    "Inspect incumbent tokens before changes.",
+    "Test direct links, Back/Forward, keyboard and mobile routes.",
+    "Verify loading, empty, error, permission and success states.",
+    "Measure explicit contrast roles and reduced-motion behavior.",
+    "Inspect wide and narrow screenshots; automated checks do not certify beauty, usability or WCAG conformance."
+  ],
+  "limitations": [
+    "Deterministic reference selection, not scientific taste ranking or generated original artwork.",
+    "Explicit style choices are preserved, including those outside usual surface recommendations."
+  ]
+}

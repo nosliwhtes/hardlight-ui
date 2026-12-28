@@ -1,0 +1,647 @@
+[
+  {
+    "name": "hardlight_reference",
+    "description": "Read a craft topic or search offline interactions by action, product, category or exact code. Never fetches media.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "enum": [
+            "index",
+            "atlas",
+            "style",
+            "workflow",
+            "navigation",
+            "states",
+            "typography",
+            "color",
+            "motion",
+            "review",
+            "systems",
+            "browser",
+            "layout",
+            "platform",
+            "performance"
+          ],
+          "default": "index"
+        },
+        "style": {
+          "type": "string",
+          "description": "Exact atlas ID; required for topic style."
+        },
+        "query": {
+          "type": "string",
+          "description": "Action terms or visual cues, e.g. swipe picker."
+        },
+        "code": {
+          "type": "string",
+          "description": "Exact ten-digit code or section/legacy with leading zeros."
+        },
+        "category": {
+          "type": "string",
+          "description": "Exact category."
+        },
+        "app": {
+          "type": "string",
+          "description": "Exact app name."
+        },
+        "related_to": {
+          "type": "string",
+          "description": "Exact code: compare shared design cues locally, or follow publisher links with the optional private projection."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "section": {
+          "type": "string",
+          "enum": [
+            "shots",
+            "motion",
+            "appsites",
+            "apps"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "hardlight_direction",
+    "description": "Rehearse a frontend brief, expose a shortest failure trace, or review observed behavior. Use mode=rehearse, detail=cue first. Without mode: v0.2 worksheet.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "brief": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface": {
+          "type": "string",
+          "enum": [
+            "marketing",
+            "product",
+            "reading",
+            "commerce",
+            "portfolio"
+          ],
+          "default": "product"
+        },
+        "authority": {
+          "type": "string",
+          "enum": [
+            "refinement",
+            "extension",
+            "redesign",
+            "greenfield"
+          ],
+          "default": "greenfield"
+        },
+        "styles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "context": {
+          "type": "object",
+          "description": "Optional supplied facts, not inferred design. At most 16000 characters across all values; omit unknown fields.",
+          "additionalProperties": false,
+          "properties": {
+            "audience": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "Name the people and situation the interface serves."
+            },
+            "tasks": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "List concrete jobs and observable successful results.",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              }
+            },
+            "content": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "Identify actual content, objects and missing product facts.",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              }
+            },
+            "assets": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "Inventory available assets, rights and fallbacks.",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              }
+            },
+            "identity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "Record incumbent tokens, navigation and behaviors to retain."
+            },
+            "browsers": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000,
+              "description": "State the browser/device target and fallback expectations."
+            },
+            "constraints": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "Record performance, accessibility, delivery and operational constraints.",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              }
+            }
+          }
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "legacy",
+            "rehearse",
+            "review"
+          ],
+          "description": "Start a new brief with rehearse. Review compares actual observations. Omission keeps v0.2 behavior."
+        },
+        "detail": {
+          "type": "string",
+          "enum": [
+            "cue",
+            "brief",
+            "full"
+          ],
+          "description": "Use cue for an initial decision, brief for implementation, full for replay."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Maximum citations. Default 2."
+        },
+        "fault": {
+          "type": "string",
+          "enum": [
+            "none",
+            "sticky-preview",
+            "swipe-commit",
+            "skip-review",
+            "timed-success",
+            "duplicate",
+            "blind-retry",
+            "stale-wins",
+            "discard-draft",
+            "false-cancel",
+            "dead-back", "persist-draft"
+          ],
+          "description": "Optional rival policy. Omit for the inferred risk."
+        },
+        "tokens": {
+          "type": "object",
+          "description": "Existing role names to CSS custom properties, e.g. text: --ink.",
+          "properties": {
+            "canvas": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            },
+            "accent": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            },
+            "space": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            },
+            "body": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            },
+            "display": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            },
+            "focus": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            },
+            "motion": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            },
+            "danger": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            },
+            "surface": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            },
+            "radius": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^--[a-zA-Z0-9_-]+$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "evidence": {
+          "type": "object",
+          "description": "Review only. Omit unknown checks. Prefer measured values and observed events.",
+          "properties": {
+            "keyboard": {
+              "type": "boolean"
+            },
+            "focus_visible": {
+              "type": "boolean"
+            },
+            "button_alternative": {
+              "type": "boolean"
+            },
+            "reduced_equivalent": {
+              "type": "boolean"
+            },
+            "intent_visible": {
+              "type": "boolean"
+            },
+            "status_named": {
+              "type": "boolean"
+            },
+            "anchor_stable": {
+              "type": "boolean"
+            },
+            "tokens_preserved": {
+              "type": "boolean"
+            },
+            "proof_sourced": {
+              "type": "boolean"
+            },
+            "stores_after_reload": {
+              "type": "boolean"
+            },
+            "auto_audio": {
+              "type": "boolean"
+            },
+            "can_cancel": {
+              "type": "boolean"
+            },
+            "offline_recovery": {
+              "type": "boolean"
+            },
+            "receipt_verified": {
+              "type": "boolean"
+            },
+            "duplicate_guard": {
+              "type": "boolean"
+            },
+            "draft_retained": {
+              "type": "boolean"
+            },
+            "reflow": {
+              "type": "boolean"
+            },
+            "focus_returned": {
+              "type": "boolean"
+            },
+            "motion_blocks_input": {
+              "type": "boolean"
+            },
+            "target_px": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "overflow_px": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "reduced_travel_px": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "motion_ms": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "text_ratio": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 21
+            },
+            "ui_ratio": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 21
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 131072,
+              "description": "Optional authorized source snippet only, no secrets; 128 KiB UTF-8 maximum."
+            },
+            "trace": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 64,
+              "description": "Observed steps, not guesses. Use the documented event vocabulary.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "event",
+                  "state"
+                ],
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "enum": [
+                      "preview",
+                      "pick",
+                      "cancel",
+                      "open",
+                      "back",
+                      "edit",
+                      "review",
+                      "commit",
+                      "repeat",
+                      "ack",
+                      "timeout",
+                      "interrupt",
+                      "check",
+                      "decline",
+                      "retry",
+                      "empty",
+                      "load",
+                      "loaded",
+                      "fail",
+                      "undo",
+                      "stale",
+                      "tick", "reload"
+                    ]
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "ready",
+                      "preview",
+                      "draft",
+                      "review",
+                      "pending",
+                      "unknown",
+                      "checking",
+                      "success",
+                      "error",
+                      "kept",
+                      "loading",
+                      "empty",
+                      "detail"
+                    ]
+                  },
+                  "focus": {
+                    "type": "string"
+                  },
+                  "kept": {
+                    "type": "string"
+                  },
+                  "shown": {
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "type": "string"
+                  },
+                  "requests": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "at_ms": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "receipt": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "brief"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "hardlight_inspect",
+    "description": "Read-only bounded frontend inspection with token provenance and advisory findings. Never execute project code.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "root": {
+          "type": "string",
+          "description": "Existing local directory; no symlink components."
+        },
+        "max_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 120
+        },
+        "critique": {
+          "type": "boolean",
+          "description": "Add source-based design concerns and corrective ideas, not a taste score.",
+          "default": false
+        }
+      },
+      "required": [
+        "root"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "hardlight_contrast",
+    "description": "Measure opaque sRGB contrast using explicit text, large_text or ui roles; not a conformance audit.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "foreground": {
+                "type": "string",
+                "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+              },
+              "background": {
+                "type": "string",
+                "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "large_text",
+                  "ui"
+                ]
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "foreground",
+              "background",
+              "role"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "pairs"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "hardlight_navigation",
+    "description": "Analyze explicit destinations and task paths for structural navigation defects; not usability certification.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "pages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 300,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "to": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "to",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "links"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "tasks": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "start": {
+                "type": "string"
+              },
+              "goal": {
+                "type": "string"
+              },
+              "max_steps": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "name",
+              "start",
+              "goal"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "home": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pages",
+        "tasks"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

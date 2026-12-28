@@ -1,0 +1,106 @@
+// Development rubric. Only this testing package can see expected labels.
+// One fixture per case crosses all three process boundaries, unchanged.
+namespace measure.design
+
+priv fn at(v:std.json.Value,k:str) -> std.json.Value {v.get(k) ?? std.json.Value.Null}
+priv fn text(v:std.json.Value,k:str) -> str {at(v,k).as_str() ?? ""}
+priv fn yes(v:std.json.Value,k:str) -> bool {at(v,k).as_bool() ?? false}
+priv fn meaningful(v:std.json.Value,k:str) -> bool {text(v,k).trim().len()>=12}
+
+priv fn expected_scene(id:str) -> str {
+    match id {
+        "find"|"preserve"=>"search", "record"=>"write", "follow"|"identify"=>"monitor",
+        "delete"=>"remove", "restart"=>"restricted", "triage"=>"clarify", "promote"=>"launch",
+        "track"=>"progress", "request"=>"permission", _=>id.clone()
+    }
+}
+
+priv fn run(cmd:std.sys.Command) -> std.json.Value needs {std.sys.Host} fails {std.sys.IoError,std.json.Bad} {
+    let out=std.sys.Process.run_status(cmd)?
+    assert(out.status==std.sys.Exit.Code(0) && out.stderr.is_empty() && !out.timed_out)
+    let result=std.json.Value.parse(out.stdout)?
+    assert(yes(result,"ok"))
+    result
+}
+
+priv fn signature(v:std.json.Value) -> str {
+    let c=at(v,"candidates")
+    let ids=Vec.new<str>()
+    for i in 0..c.len() {
+        let item=c.at(i) ?? std.json.Value.Null
+        ids.push(text(item,"id"))
+    }
+    std.text.join(ids,",")
+}
+
+@derive(std.Json)
+priv struct Review {
+    id:str, family:str, expected:str, returned:str, fit:bool, motion_expected:str, motion_returned:str,
+    legacy_equal:bool, old_styles:str, rehearsal_grammar:str, reference_codes:Vec<str>,
+    old_explicit_contract:bool, new_explicit_contract:bool, distinguishing_trace:bool, clarification:bool,
+    old_compact_bytes:u64, rehearsal_compact_bytes:u64, cue_compact_bytes:u64
+}
+
+priv fn contract(v:std.json.Value) -> bool {
+    let x=at(v,"interaction")
+    meaningful(x,"anchor") && meaningful(x,"commit") && meaningful(x,"cancel") && meaningful(x,"keyboard") && meaningful(v,"alternative") && meaningful(v,"avoid")
+}
+
+pub fn main() -> u8 needs {std.sys.Host} fails {std.sys.IoError,std.json.Bad,std.Malformed} {
+    let args=std.os.args()
+    if args.len()!=4 {std.sys.Stdio.eprintln("score ABSOLUTE_PYTHON CONTROL_ROOT RC_ROOT FRESH_EMPTY_DIRECTORY");return 2}
+    for a in args {if !a.starts_with("/") {return 2}}
+    if !std.sys.Fs.list(args[3])?.is_empty() {std.sys.Stdio.eprintln("Provide an empty evaluation directory");return 2}
+    let suite=std.json.Value.parse(std.sys.Fs.read_text("${args[2]}/validation/briefs.json")?)?
+    let cases=at(suite,"cases")
+    let seen=Set.new<str>()
+    assert(cases.len()==28)
+    for i in 0..cases.len() {
+        let c=cases.at(i) ?? std.json.Value.Null
+        let input=at(c,"input");let expected=at(c,"expected")
+        let id=text(c,"id")
+        assert(seen.insert(id.clone()) && !id.is_empty())
+        let path="${args[3]}/brief-$i.json"
+        std.sys.write_text(path,input.encode())?
+        let old=std.sys.command(args[0]);old.cwd=args[1].clone();old.timeout_ns=10000000000
+        for a in ["-B","-m","hardlight","direction","--input",path.clone()] {std.sys.arg(mut old,a)}
+        let before=run(old)?
+        let rc=std.sys.command("${args[2]}/bin/hardlight");rc.cwd=args[2].clone();rc.timeout_ns=10000000000
+        for a in ["direction","--input",path.clone()] {std.sys.arg(mut rc,a)}
+        let same=run(rc)?
+        rc.args[0]="rehearse"
+        let after=run(rc)?
+        assert(text(input,"brief")==text(after,"brief"))
+        let request=std.json.object();request.push("detail",.Str("cue"))
+        if input is .Object{keys,values} {for j in 0..keys.len() {request.push(keys.get(j),values.get(j))}}
+        let cue_path="${args[3]}/cue-$i.json"
+        std.sys.write_text(cue_path,request.finish().encode())?
+        rc.args[2]=cue_path
+        let cue=run(rc)?
+        let intent=at(after,"intent")
+        let family=text(expected,"intent_family");let goal=expected_scene(family);let scene=text(intent,"scene")
+        let motion=text(at(after,"motion"),"role")
+        let test_case=at(after,"rehearsal")
+        let seq=at(test_case,"events")
+        let distinct=yes(test_case,"found") && seq.len()>0 && at(test_case,"expected")!=at(test_case,"counterexample")
+        let notes=at(after,"references");let codes=Vec.new<str>()
+        for j in 0..notes.len() {
+            let note=notes.at(j) ?? std.json.Value.Null
+            assert(meaningful(note,"adapt") && meaningful(note,"reject") && meaningful(note,"basis") && text(note,"source").starts_with("https://github.com/21ar/open-ui/blob/"))
+            codes.push(text(note,"code"))
+        }
+        let review=Review {id, family:family.clone(), expected:goal.clone(),returned:scene.clone(),fit:goal==scene && (family!="preserve" || yes(intent,"preserve")),
+            motion_expected:text(expected,"motion"),motion_returned:motion,
+            legacy_equal:before==same,old_styles:signature(before),rehearsal_grammar:text(at(after,"visual"),"grammar"),reference_codes:codes,
+            old_explicit_contract:contract(before),new_explicit_contract:contract(after),distinguishing_trace:distinct,clarification:meaningful(intent,"question"),
+            old_compact_bytes:before.encode().len(),rehearsal_compact_bytes:after.encode().len(),cue_compact_bytes:cue.encode().len()}
+        std.sys.Stdio.write_out("${std.json.encode(review)}\n")?
+        if !review.legacy_equal || text(at(cue,"intent"),"scene")!=scene {return 1}
+    }
+    0
+}
+
+test "uncovered evidence remains explicit" {
+    assert(!contract(std.json.Value.Null))
+    assert(expected_scene("triage")=="clarify")
+}

@@ -1,0 +1,87 @@
+// Fresh processes: monotonic time from before spawn to reaped stdout. Direct
+// Linux peak RSS from GNU time. Keep paired trials adjacent, reverse first runner.
+namespace measure
+
+@derive(std.Json)
+priv struct Series { samples:Vec<u64>, min:u64, median:u64,p95:u64,max:u64 }
+@derive(std.Json)
+priv struct Samples { name:str, workload:str, unit:str, elapsed:Series, rss_kib:Series, exit:u64 }
+
+priv fn stats(v:Vec<u64>) -> Series {
+    assert(!v.is_empty())
+    let sorted=v.clone(); sorted.sort()
+    let n=v.len()
+    Series {samples:v.clone(),min:sorted[0],median:sorted[n/2],p95:sorted[(95*n+99)/100-1],max:sorted[n-1]}
+}
+
+priv fn measure_one(program:str, opt:Vec<str>, root:str, expect:u8, parity:bool) -> (u64,u64,str) needs {std.sys.Host} fails {std.sys.IoError} {
+    let cmd=std.sys.command("/usr/bin/time")
+    cmd.cwd=root.clone()
+    for s in ["-q","-f","%M",program.clone()] {std.sys.arg(mut cmd,s)}
+    for s in opt { std.sys.arg(mut cmd,s) }
+    cmd.timeout_ns=15000000000
+    let start=std.perf.now_ns()
+    let child=std.sys.Process.run_status(cmd)?
+    let elapsed=std.perf.now_ns()-start
+    if child.status!=std.sys.Exit.Code(expect) { std.sys.Stdio.eprintln("Unexpected exit in $program ${child.stderr}") }
+    assert(child.status==std.sys.Exit.Code(expect) && !child.timed_out)
+    let peak=std.num.parse_u64(child.stderr.trim()) ?? 0u64
+    assert(peak>0 && !child.stdout.trim().is_empty())
+    if parity {
+        let ok=try {std.json.Cursor.new(child.stdout).field("ok")?.as_bool()?} catch {std.json.Bad{..}=>{assert(false);false}}
+        assert(ok==(expect==0))
+    }
+    (elapsed,peak,child.stdout)
+}
+
+priv struct Targets {python:str,original:str,candidate:str}
+
+priv fn pair(targets:Targets, work:str, tail:Vec<str>, code:u8, rounds:u64) needs {std.sys.Host} fails {std.sys.IoError} {
+    let python=targets.python
+    let original=targets.original
+    let candidate=targets.candidate
+    let baseline:Vec<str>=["-B","-m","hardlight"]
+    for t in tail {baseline.push(t.clone())}
+    let cli="$candidate/bin/hardlight"
+    let v0=Vec.new<u64>(); let m0=Vec.new<u64>(); let v1=Vec.new<u64>();let m1=Vec.new<u64>()
+    let validate=work!="help"
+    for i in 0..rounds+1 {
+        let first=i%2==1
+        let p=if first {measure_one(python,baseline,original,code,validate)?} else {measure_one(cli,tail,candidate,code,validate)?}
+        let q=if first {measure_one(cli,tail,candidate,code,validate)?} else {measure_one(python,baseline,original,code,validate)?}
+        if validate {
+            let a=std.json.Value.parse(p.2) ?? std.json.Value.Null
+            let b=std.json.Value.parse(q.2) ?? std.json.Value.Null
+            if a!=b {std.sys.Stdio.eprintln("Output mismatch on $work")}
+            assert(a==b && !a.is_null())
+        }
+        if i>0 {
+            v0.push(if first {p.0} else {q.0});m0.push(if first {p.1} else {q.1})
+            v1.push(if first {q.0} else {p.0});m1.push(if first {q.1} else {p.1})
+        }
+    }
+    let left=Samples {name:"v0.2-python",workload:work.clone(),unit:"ns",elapsed:stats(v0),rss_kib:stats(m0),exit:code.to_u64()}
+    let right=Samples {name:"v0.3-blood",workload:work.clone(),unit:"ns",elapsed:stats(v1),rss_kib:stats(m1),exit:code.to_u64()}
+    std.sys.Stdio.write_out("${std.json.encode(left)}\n${std.json.encode(right)}\n")?
+}
+
+pub fn main() -> u8 needs {std.sys.Host} fails {std.sys.IoError} {
+    let args=std.os.args()
+    if args.len()!=3 {std.sys.Stdio.eprintln("measure ABSOLUTE_PYTHON CONTROL_ROOT RC_ROOT");return 2}
+    for a in args {if !a.starts_with("/") {return 2}}
+    let rounds:u64=15
+    let base=args[1]; let targets=Targets {python:args[0].clone(),original:base.clone(),candidate:args[2].clone()}
+    pair(targets,"help",["--help"],0,rounds)?
+    pair(targets,"styles",["styles"],0,rounds)?
+    pair(targets,"motion",["reference","motion"],0,rounds)?
+    pair(targets,"style",["reference","style","--style","quiet-craft"],0,rounds)?
+    pair(targets,"direction",["direction","--input","$base/examples/briefs/incident-desk.json"],0,rounds)?
+    pair(targets,"inspect",["inspect","$base/examples","--max-files","4"],0,rounds)?
+    pair(targets,"invalid",["reference","style","--style","not-a-style"],1,rounds)?
+    0
+}
+
+test "nearest rank p95 and odd median, units unchanged" {
+    let s=stats([50,10,30,40,20])
+    assert(s.median==30 && s.p95==50 && s.max==50 && s.min==10 && s.samples[1]==10)
+}

@@ -1,0 +1,386 @@
+[
+  {
+    "id": "A1-keyboard-only-preview-select",
+    "scenario": "(A) Sound demo: full preview and selection by keyboard alone, no pointer or gesture",
+    "precondition": "Synthetic local sound list loaded; no audio device assumed; focus at page start; no pointer used after load",
+    "steps": [
+      "Tab through the demo and record focus order, visible focus indicator, and every control's accessible name",
+      "Activate Preview for a sound using only keyboard, then pause/resume and stop it using only keyboard",
+      "Select a different sound and attempt to confirm the selection by keyboard only",
+      "Use Back/Escape or the provided cancel control to abandon the second selection"
+    ],
+    "observe": [
+      "Every preview, pause, resume, stop, select, cancel and confirm action is reachable and operable by keyboard in DOM/logical order",
+      "Focus is always visibly indicated and never lost to body after preview starts, stops, or is cancelled",
+      "Preview state (playing/paused/stopped) and selected sound are announced via a polite live region without double-announcing",
+      "Confirmation names exactly the sound most recently selected, not the one currently previewing if different"
+    ],
+    "forbid": [
+      "Any required action available only by pointer, hover, drag, swipe or touch gesture",
+      "Focus trap, focus loss to document body, or invisible focus indicator",
+      "Selection changing merely because preview started or because focus moved"
+    ],
+    "risk": "high",
+    "manual": true
+  },
+  {
+    "id": "A2-reduced-motion-and-no-audio-visual-status",
+    "scenario": "(A) Sound demo: reduced-motion, silent and non-audio-user preview status",
+    "precondition": "prefers-reduced-motion: reduce; audio muted or unavailable; synthetic sounds only",
+    "steps": [
+      "Start a preview and observe motion, pulsing, waveform or progress animation under reduced motion",
+      "With audio muted, start, pause and stop a preview and check what non-audio cues communicate state",
+      "Attempt to distinguish playing vs paused vs stopped using only text, icon, and live-region output",
+      "Confirm or cancel while reduced motion is active"
+    ],
+    "observe": [
+      "No essential state is conveyed by motion alone; playing/paused/stopped is also in text and accessible state",
+      "Progress or elapsed indication does not animate continuously under reduced motion, or is static text with discrete updates",
+      "Pause/resume/stop controls remain operable and correctly labelled in every state",
+      "A silent/muted preview is labelled as previewing (not as failed) and the selected state is unchanged"
+    ],
+    "forbid": [
+      "Auto-advancing carousel, auto-play on focus, or animation-only 'now playing' indicator",
+      "Status relying solely on colour, volume icon, or animation",
+      "Reduced-motion setting ignored after first interaction"
+    ],
+    "risk": "high",
+    "manual": true
+  },
+  {
+    "id": "A3-gesture-optional-and-double-tap",
+    "scenario": "(A) Sound demo: gesture is an optional extra, not the only or accidental path",
+    "precondition": "Touch-capable viewport; a gesture (swipe/tap) may exist alongside buttons; synthetic data only",
+    "steps": [
+      "Complete preview and selection using buttons/keyboard only, ignoring all gestures",
+      "Perform the gesture once, slowly, then perform it twice quickly (double-tap/double-swipe)",
+      "Attempt a partial or interrupted gesture (press-and-release without completing the swipe)",
+      "Check whether a gesture changes selection, preview, or confirmation without an explicit select/confirm step"
+    ],
+    "observe": [
+      "Gesture and button paths reach the same preview/selection states and are announced identically",
+      "Double activation does not start two previews, select twice, or confirm twice",
+      "Interrupted gesture leaves state unchanged and does not swallow the next tap",
+      "Gesture targets are at least as large as the equivalent button and do not overlap neighbouring controls at 320px"
+    ],
+    "forbid": [
+      "Gesture-only selection, confirmation, or dismissal with no button/keyboard equivalent",
+      "Double-tap creating a duplicate preview or advancing past the intended sound",
+      "Gesture changing the confirmed selection without a visible, reversible intermediate state"
+    ],
+    "risk": "medium",
+    "manual": true
+  },
+  {
+    "id": "A4-320px-200pct-text-reflow",
+    "scenario": "(A) Sound demo: 320px viewport with 200% text and forced colours",
+    "precondition": "Viewport 320x1000 (and 320x844); browser text enlarged to 200%; forced-colours active in one pass; no real audio/network",
+    "steps": [
+      "Load at 320px, enlarge text, and attempt to preview and select a sound",
+      "Check horizontal overflow, clipped/truncated labels, and whether all controls are reachable by scroll and Tab",
+      "Enable forced colours and repeat preview, pause, and cancel; inspect focus, selected and playing indicators",
+      "Return text to 100% and confirm no state was lost"
+    ],
+    "observe": [
+      "No horizontal scrolling; content reflows vertically and every control remains reachable",
+      "Sound names, durations, preview/pause/stop and cancel labels remain fully readable, not truncated without an accessible full name",
+      "Selected and playing states remain distinguishable in forced colours by text/position/border, not colour alone",
+      "Focus indicator remains visible against every background at 320px"
+    ],
+    "forbid": [
+      "Horizontal overflow, overlapping controls, or controls hidden off-viewport with no scroll path",
+      "Meaning lost when labels wrap or truncate",
+      "Forced-colours mode removing selected/playing distinction or focus outline"
+    ],
+    "risk": "medium",
+    "manual": true
+  },
+  {
+    "id": "A5-pending-preview-duplicate-activation",
+    "scenario": "(A) Sound demo: pending preview and rapid duplicate activation",
+    "precondition": "Synthetic preview start may be artificially delayed; user can activate Preview/Select rapidly",
+    "steps": [
+      "Activate Preview, then immediately activate Preview again before the first preview is ready/playing",
+      "Activate Select/Confirm twice in quick succession while the first activation is pending",
+      "Start previewing sound A, then start previewing sound B before A finishes starting",
+      "Observe pending, playing, selected, and confirmed states after each burst"
+    ],
+    "observe": [
+      "At most one preview is pending or playing at any time; the pending state is labelled, not silent",
+      "Duplicate activation is idempotent or explicitly debounced: one preview, one selection, one confirmation",
+      "Switching A to B stops or supersedes A visibly and announces only B as current preview",
+      "Disabled/aria-busy state (if used) matches the actual pending window and is removed when done"
+    ],
+    "forbid": [
+      "Two simultaneous previews, stacked pending indicators, or a second confirmation overwriting the first silently",
+      "Pending state presented as already selected/confirmed",
+      "Confirm enabled during pending preview if it would confirm a different sound than the one previewed"
+    ],
+    "risk": "high",
+    "manual": false
+  },
+  {
+    "id": "A6-cancel-preview-preserves-prior-selection",
+    "scenario": "(A) Sound demo: cancel mid-preview and mid-selection preserves prior intent",
+    "precondition": "A sound already selected (not necessarily confirmed); a second sound is being previewed",
+    "steps": [
+      "Select sound A, then start previewing sound B",
+      "Cancel the B preview/selection using the provided cancel (and separately, Escape if supported)",
+      "Check selection, focus return, and live-region announcement after cancel",
+      "Reload or return to the start state and check what, if anything, is remembered"
+    ],
+    "observe": [
+      "Cancelling B restores/keeps A as the selected sound; B is not selected or confirmed",
+      "Focus returns to a predictable control (the cancelled preview's trigger or the selection list), not to body",
+      "Cancel is announced once and does not announce B as selected",
+      "Any remembered selection is described as session-only if it survives reload; otherwise the demo states it does not persist"
+    ],
+    "forbid": [
+      "Cancel confirming B, clearing A without notice, or leaving the demo with no selection and no way back",
+      "Escape cancelling the whole demo or navigating away unexpectedly",
+      "Selection silently persisting across reload without a visible session-only notice"
+    ],
+    "risk": "medium",
+    "manual": true
+  },
+  {
+    "id": "A7-replacing-intent-before-confirm",
+    "scenario": "(A) Sound demo: replacing a selection before confirmation",
+    "precondition": "User has previewed and tentatively selected sound A; confirmation has not been committed",
+    "steps": [
+      "Tentatively select A, then select B before confirming",
+      "Check the review/confirm area: which sound is shown, and is A marked superseded, still listed, or hidden?",
+      "Confirm and verify exactly one sound is the outcome",
+      "Attempt Undo after replacement (before commit) and after commit, recording what Undo can and cannot do"
+    ],
+    "observe": [
+      "Review/confirm area shows only B as current intent; A is clearly superseded or removed, not also confirmable",
+      "Confirm produces exactly one outcome; no duplicate or A+B outcome",
+      "Undo before commit restores A (if undo is offered) and re-marks B as not selected; undo after commit is disabled or labelled with its limit",
+      "Undo limit is stated in words (e.g. 'Undo available until you confirm') rather than implied by a fading button"
+    ],
+    "forbid": [
+      "Confirming A after B was selected, or confirming both A and B",
+      "Undo after commit silently un-confirming without announcement, or Undo with no visible limit",
+      "Replaced selection still announced as selected after replacement"
+    ],
+    "risk": "high",
+    "manual": true
+  },
+  {
+    "id": "A8-empty-failure-and-recovery-no-dead-end",
+    "scenario": "(A) Sound demo: empty list, generation/preview failure, and recovery",
+    "precondition": "Synthetic source can return zero sounds or a preview error; no network or external files required",
+    "steps": [
+      "Load with an empty synthetic sound list and attempt preview/select",
+      "Trigger a preview failure for one sound (e.g. synthetic error) and check message, focus, and selection",
+      "Use Retry / choose another sound / clear filters (whichever recovery path exists) and complete a selection",
+      "Check that a long error message or long sound name does not break 320px layout"
+    ],
+    "observe": [
+      "Empty state says no sounds are available, offers a recovery action, and does not present disabled controls as the only option",
+      "Failure is announced, focus moves to or stays near the error/recovery control, and previous selection is preserved",
+      "Retry succeeds or fails with a distinct message; a failed sound can be previewed again without reloading",
+      "Error text is plain language, names the sound, and does not expose stack traces, file paths, or raw codes as the only explanation"
+    ],
+    "forbid": [
+      "Empty list rendered as a blank page with no heading, no live-region message, and no recovery",
+      "Preview error silently clearing selection or auto-advancing to an unpreviewed sound",
+      "Recovery requiring a page reload or pointer-only action"
+    ],
+    "risk": "medium",
+    "manual": false
+  },
+  {
+    "id": "B1-keyboard-only-duplicate-resistant-review",
+    "scenario": "(B) Fictional payment: keyboard-only review with duplicate submission resistance",
+    "precondition": "Fictional payment form with amount, recipient, and review step; no real money, accounts, or network operations",
+    "steps": [
+      "Enter a fictional amount and recipient by keyboard only, then reach the review step",
+      "Activate Review/Confirm twice rapidly with keyboard (Enter/Space) while the first is pending",
+      "Check the review summary, pending state, and any idempotency/duplicate indicator",
+      "Complete or cancel the payment and verify the final status by keyboard alone"
+    ],
+    "observe": [
+      "Review shows the exact fictional amount and recipient entered, with no pre-filled or stale values",
+      "Duplicate activation creates at most one pending payment; the second activation is ignored or labelled as duplicate",
+      "Pending state is visible and announced; Confirm is disabled or guarded while pending",
+      "Final status (confirmed, cancelled, or still pending) is reachable and announced by keyboard"
+    ],
+    "forbid": [
+      "Two pending or confirmed payments from one review activation burst",
+      "Review silently changing amount/recipient after the user entered them",
+      "Confirm reachable by keyboard but visually/aria-disabled inconsistently"
+    ],
+    "risk": "high",
+    "manual": true
+  },
+  {
+    "id": "B2-uncertain-confirmation-not-claimed-success",
+    "scenario": "(B) Fictional payment: uncertain confirmation is not reported as success or failure",
+    "precondition": "Confirm step can return an uncertain/unknown result (timeout, no response, or 'check again'); no real operations",
+    "steps": [
+      "Submit a fictional payment and force the uncertain-confirmation outcome",
+      "Observe visual status, aria-live announcement, and enabled actions for at least one full status-check cycle",
+      "Attempt to submit again, edit, or cancel while status is uncertain",
+      "Resolve the uncertainty via the provided status check and record the final wording"
+    ],
+    "observe": [
+      "Status stays 'Pending / confirmation unknown' until a definitive result arrives; it is never shown as 'Done' or 'Failed' prematurely",
+      "Live-region announcement matches the visible status exactly; no success announcement before confirmation",
+      "Re-submit is prevented or explicitly marked as 'check first' until status is resolved",
+      "Status check is keyboard-operable and returns focus predictably after checking"
+    ],
+    "forbid": [
+      "Uncertain result announced as success, failed, or both at different times",
+      "Auto-resubmit on uncertain result creating a duplicate fictional payment",
+      "User forced to reload to learn the outcome"
+    ],
+    "risk": "high",
+    "manual": true
+  },
+  {
+    "id": "B3-pending-timeout-stays-pending",
+    "scenario": "(B) Fictional payment: pending timeout does not expire into success or failure",
+    "precondition": "Pending payment with a visible timeout or elapsed indicator; synthetic clock/delay controllable",
+    "steps": [
+      "Start a payment and let it remain pending past the expected confirmation window",
+      "Check status text, colour, live announcements, and whether Confirm/Cancel/Retry remain available",
+      "Use the safe re-check action once; then wait again without acting",
+      "Attempt a second fictional payment with the same amount/recipient while the first is still pending"
+    ],
+    "observe": [
+      "After timeout the status remains pending/unknown with elapsed time or 'still checking' wording, not success or failure",
+      "Re-check is offered and does not create a second pending payment",
+      "Second payment with same amount/recipient is flagged as possible duplicate or blocked until first resolves",
+      "No animation or spinner alone conveys pending; text status persists when motion is reduced"
+    ],
+    "forbid": [
+      "Timeout auto-marking payment complete, failed, or cancelled",
+      "Spinner-only pending state with no text equivalent",
+      "Duplicate payment allowed silently because the first timed out"
+    ],
+    "risk": "high",
+    "manual": false
+  },
+  {
+    "id": "B4-cancel-before-during-and-after-pending",
+    "scenario": "(B) Fictional payment: cancel before, during, and after pending",
+    "precondition": "Fictional payment in editable, review, and pending states; cancel available at each stage",
+    "steps": [
+      "Enter a payment, cancel before review, and check fields, status, and focus",
+      "Reach review, cancel during review, and check whether the entered amount/recipient are kept or cleared",
+      "Start a payment, cancel while pending, and check whether status becomes cancelled, pending, or unknown",
+      "After a definitive confirmed result, check whether Cancel still appears and what it does if pressed"
+    ],
+    "observe": [
+      "Cancel before/during review returns to a predictable editable state, announces cancellation, and returns focus predictably",
+      "Cancel while pending does not claim the payment is cancelled until that is confirmed; pending/unknown is preserved if still uncertain",
+      "After a confirmed result, Cancel is hidden or disabled with a reason, not a live button that creates a second outcome",
+      "Cancelled entries do not count as duplicates of a later identical entry unless the demo says they do"
+    ],
+    "forbid": [
+      "Cancel while pending immediately showing 'Cancelled' while a later status check shows 'Confirmed'",
+      "Cancel clearing entered data without announcement or undo",
+      "Cancel button remaining active after confirmation and creating a duplicate or reversed status"
+    ],
+    "risk": "medium",
+    "manual": true
+  },
+  {
+    "id": "B5-replacing-intent-invalidates-stale-review",
+    "scenario": "(B) Fictional payment: editing after review invalidates the stale confirmation",
+    "precondition": "Payment reviewed once; amount or recipient can be edited before final confirmation",
+    "steps": [
+      "Enter amount/recipient A, reach review, then go back and change the amount or recipient to B",
+      "Check whether the old review/confirm is still shown, re-enabled, or marked stale",
+      "Attempt to confirm with the old review state (if still possible) and record what is submitted",
+      "Re-review B and confirm; verify only B is the final fictional outcome"
+    ],
+    "observe": [
+      "Editing after review marks the previous review as stale/needs re-review and disables or relabels Confirm",
+      "The review summary updates to B only after re-review; stale A values are not shown as current",
+      "Confirming after edit submits B, not A, and announces the change once",
+      "Back/forward history does not restore a stale review as if it were current"
+    ],
+    "forbid": [
+      "Stale review confirmable without re-review, submitting the old amount/recipient",
+      "Both A and B shown as current in the summary",
+      "Edit silently keeping the old confirmation timestamp/status"
+    ],
+    "risk": "high",
+    "manual": true
+  },
+  {
+    "id": "B6-undo-limits-after-confirm",
+    "scenario": "(B) Fictional payment: undo is bounded and honest after confirmation",
+    "precondition": "Payment can be confirmed; an Undo action may be offered; no real reversal operation exists",
+    "steps": [
+      "Make a fictional payment, then use Undo immediately after confirmation",
+      "Wait or act on a second step, then attempt Undo again from a later state",
+      "Attempt Undo while status is pending/unknown and after a duplicate-prevention message",
+      "Record every Undo label, enabled/disabled state, and announcement"
+    ],
+    "observe": [
+      "Undo is available only within a stated window/state (e.g. 'Undo before confirmation only') and disabled otherwise with a reason",
+      "Undo before commit restores the prior editable/review state and announces it; undo after commit does not silently un-confirm",
+      "Undo while pending/unknown does not create a duplicate or cancel the pending payment without saying so",
+      "Undo limit is discoverable without pressing Undo first (visible text, not only a tooltip)"
+    ],
+    "forbid": [
+      "Unlimited or recursive Undo, or Undo that works after the demo says it cannot",
+      "Undo after confirmation producing two outcomes (confirmed and undone) with no single current status",
+      "Undo button present but inert, or labelled Undo while actually starting a new payment"
+    ],
+    "risk": "medium",
+    "manual": true
+  },
+  {
+    "id": "B7-320px-200pct-reduced-motion-review-consistency",
+    "scenario": "(B) Fictional payment: 320px, 200% text, reduced motion, status consistency",
+    "precondition": "Viewport 320x844 and 320x1000; text at 200% in one pass; reduced motion in another; fictional data only",
+    "steps": [
+      "Complete entry and review at 320px with enlarged text; check overflow, truncated amount/recipient, and focus visibility",
+      "Enable reduced motion and repeat pending, uncertain, and confirmed states; check spinners/animations vs text",
+      "Compare visual status, aria-live text, and any session log/history for the same payment at each state",
+      "Check duplicate-warning text remains fully readable and actionable at 320px"
+    ],
+    "observe": [
+      "No horizontal overflow; amount, recipient, pending/unknown/confirmed status, and all actions remain reachable",
+      "Reduced motion removes continuous animation but pending/unknown/confirmed remain in text and accessible state",
+      "Visual status, live-region announcement, and history/log agree at every sampled moment; no status shows success while live region says pending",
+      "Duplicate warning is not colour-only and does not disappear when text wraps"
+    ],
+    "forbid": [
+      "Amount or recipient truncated so the user cannot verify what will be 'paid'",
+      "Status conveyed only by colour, icon, or spinner",
+      "Live region, visual status, and log disagreeing about whether the payment is pending or confirmed"
+    ],
+    "risk": "medium",
+    "manual": true
+  },
+  {
+    "id": "B8-invalid-empty-duplicate-data-recovery",
+    "scenario": "(B) Fictional payment: invalid, empty, duplicate and long data recovery",
+    "precondition": "Fictional fields accept empty, negative, zero, non-numeric, very long, and repeated amount/recipient values; no real validation backend",
+    "steps": [
+      "Submit empty amount/recipient, then zero/negative/non-numeric amount, recording messages and focus",
+      "Enter the same fictional amount/recipient twice (once as a new entry, once as a repeat) and check duplicate detection",
+      "Enter an over-long recipient name and an amount with unusual formatting (spaces, currency symbol, decimal variants)",
+      "Correct one error at a time and verify the review updates without losing the other field"
+    ],
+    "observe": [
+      "Each invalid field gets a specific, plain-language error tied to that field, announced once, with focus moved to or kept at the first error",
+      "Empty/zero/negative/non-numeric values do not reach review as if valid; duplicate repeat is flagged before confirm",
+      "Long recipient and formatted amount are preserved exactly in review or normalized with an explicit note; no silent truncation",
+      "Fixing one field does not clear the other, reset the duplicate check, or re-enable a stale review"
+    ],
+    "forbid": [
+      "Generic 'Invalid' message for all errors, or error announced for every field at once",
+      "Duplicate amount/recipient reaching confirmation with no warning",
+      "Silent normalization changing the amount (e.g. dropping a decimal) without showing the changed value"
+    ],
+    "risk": "medium",
+    "manual": false
+  }
+]

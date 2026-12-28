@@ -1,0 +1,2395 @@
+[
+  {
+    "code": "1004097393",
+    "app": "CRED",
+    "section": "shots",
+    "legacy": "1540",
+    "category": "Finance",
+    "inferred": false,
+    "family": "select",
+    "cues": [
+      "recurring",
+      "reminder",
+      "card stack",
+      "swipe",
+      "payment"
+    ],
+    "borrow": "Keep the question stable as each candidate changes.",
+    "reject": "Do not hide a consequential selection in a deck that removes the previous item from view.",
+    "basis": "Different amounts replace each other in a stack, with a check between them and a fixed prompt below.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1050587523",
+    "app": "Airbnb",
+    "section": "shots",
+    "legacy": "2181",
+    "category": "Travel",
+    "inferred": false,
+    "family": "navigate",
+    "cues": [
+      "map intro",
+      "bottom sheet",
+      "globe",
+      "travel",
+      "onboarding"
+    ],
+    "borrow": "Use a map-first intro sheet that settles a single action at the bottom after a brief spatial orientation.",
+    "reject": "A globe intro delays task entry and may hide the first useful location action.",
+    "basis": "A route into the map emerges below the globe, after the introductory sequence. The action and the illustration occupy different regions.",
+    "kind": "guide"
+  },
+  {
+    "code": "1060482617",
+    "app": "JioHotstar",
+    "section": "shots",
+    "legacy": "1911",
+    "category": "Entertainment",
+    "inferred": false,
+    "family": "filter",
+    "cues": [
+      "filter",
+      "selection",
+      "tabs",
+      "results"
+    ],
+    "borrow": "Keep the active filter named in the closed control.",
+    "reject": "Avoid changing the control width under the pointer.",
+    "basis": "A bottom filter changes with selection.",
+    "kind": "guide"
+  },
+  {
+    "code": "1067735088",
+    "app": "Sudoku",
+    "section": "shots",
+    "legacy": "2089",
+    "category": "Games",
+    "inferred": false,
+    "family": "select",
+    "cues": [
+      "picker",
+      "card",
+      "tap",
+      "difficulty level",
+      "onboarding"
+    ],
+    "borrow": "Expand the chosen tier card with a checkmark and collapse the prior card, keeping one anchored row.",
+    "reject": "Tier color alone carries meaning; a color-only cue risks confusion.",
+    "basis": "Expanding one difficulty choice closes the previous one, so the location of the next target may shift.",
+    "kind": "guide"
+  },
+  {
+    "code": "1084018176",
+    "app": "Speechify",
+    "section": "shots",
+    "legacy": "0503",
+    "category": "Magazines & Newspapers",
+    "inferred": false,
+    "family": "submit",
+    "cues": [
+      "upload",
+      "import",
+      "document",
+      "source"
+    ],
+    "borrow": "Offer a named alternative if one source cannot open. Leave a way back to the draft.",
+    "reject": "Do not hide the only local option below a gesture-only disclosure.",
+    "basis": "A set of import sources opens in a sheet.",
+    "kind": "guide"
+  },
+  {
+    "code": "1099046042",
+    "app": "Atlys",
+    "section": "shots",
+    "legacy": "2065",
+    "category": "Travel",
+    "inferred": false,
+    "family": "explain",
+    "cues": [
+      "ai search",
+      "assistant",
+      "input",
+      "bottom sheet",
+      "discovery"
+    ],
+    "borrow": "Demonstrate one meaningful input and its effect first.",
+    "reject": "Do not turn a logo morph into a mandatory first step.",
+    "basis": "Example searches rotate through one text position as the travel symbol changes. Reading all examples requires waiting.",
+    "kind": "guide"
+  },
+  {
+    "code": "1128074908",
+    "app": "Dayrise",
+    "section": "shots",
+    "legacy": "2201",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "monitor",
+    "cues": [
+      "graph",
+      "checkmark",
+      "bottom sheet",
+      "progress",
+      "productivity"
+    ],
+    "borrow": "Pair a small graph check with a bottom-sheet summary so working state reads as progress, not clutter.",
+    "reject": "Graph emphasis can imply precision that a single check does not support.",
+    "basis": "A short tour places interactive-looking graphs in a sheet. This demonstrates a control, not the result of using it.",
+    "kind": "guide"
+  },
+  {
+    "code": "1130605887",
+    "app": "Okuri",
+    "section": "shots",
+    "legacy": "2067",
+    "category": "Graphics & Design",
+    "inferred": false,
+    "family": "submit",
+    "cues": [
+      "share sheet",
+      "copy feedback",
+      "carousel pick",
+      "toast confirm"
+    ],
+    "borrow": "Acknowledge a successful copy at the trigger, then return focus to the original object.",
+    "reject": "A disappearing toast alone can prompt an accidental second attempt.",
+    "basis": "The share action opens a separate chooser above a dimmed page. Presentation changes before a destination gets picked.",
+    "kind": "guide"
+  },
+  {
+    "code": "1136715592",
+    "app": "Music",
+    "section": "shots",
+    "legacy": "0044",
+    "category": "Music",
+    "inferred": false,
+    "family": "navigate",
+    "cues": [
+      "lyrics",
+      "reader",
+      "text",
+      "header",
+      "scroll"
+    ],
+    "borrow": "Keep the parent work identifiable in the text view.",
+    "reject": "Preserve manual scroll rather than forcing readers through timed text.",
+    "basis": "Album art moves into the header as lyrics appear.",
+    "kind": "guide"
+  },
+  {
+    "code": "1155445636",
+    "app": "Spotify",
+    "section": "shots",
+    "legacy": "1925",
+    "category": "Music",
+    "inferred": false,
+    "family": "edit",
+    "cues": [
+      "audio player",
+      "sound",
+      "voice",
+      "trim",
+      "sequence"
+    ],
+    "borrow": "Keep a stable track title beside the playback control while the artwork changes.",
+    "reject": "A metaphor cannot tell someone the actual position. Display elapsed time explicitly.",
+    "basis": "The recording changes from a three-dimensional object into a cassette. The media metaphor dominates the transport.",
+    "kind": "guide"
+  },
+  {
+    "code": "1157047073",
+    "app": "Photos",
+    "section": "shots",
+    "legacy": "1509",
+    "category": "Photo & Video",
+    "inferred": false,
+    "family": "image",
+    "cues": [
+      "zoom",
+      "pinch",
+      "gallery",
+      "photos",
+      "grid",
+      "photo density"
+    ],
+    "borrow": "Retain the selected landmark across changes of scale.",
+    "reject": "Do not require pinch for access to detail or position.",
+    "basis": "The image grid changes density around an input location.",
+    "kind": "guide"
+  },
+  {
+    "code": "1162096301",
+    "app": "Queue · Podcasts",
+    "section": "shots",
+    "legacy": "1107",
+    "category": "News",
+    "inferred": false,
+    "family": "submit",
+    "cues": [
+      "queue",
+      "podcasts",
+      "subscribe",
+      "button"
+    ],
+    "borrow": "Keep subscription state beside the action and name a verified change.",
+    "reject": "A spring or press effect cannot prove a subscription.",
+    "basis": "The podcast guide describes a changing subscription button.",
+    "kind": "guide"
+  },
+  {
+    "code": "1165406904",
+    "app": "Amie",
+    "section": "shots",
+    "legacy": "0318",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "schedule",
+    "cues": [
+      "free",
+      "busy",
+      "availability",
+      "toggle"
+    ],
+    "borrow": "Distinguish a scheduling preference from the actual reservation.",
+    "reject": "A switch alone cannot confirm a booking across calendars.",
+    "basis": "A control in a creation sheet changes availability.",
+    "kind": "guide"
+  },
+  {
+    "code": "1182766116",
+    "app": "ChatGPT",
+    "section": "shots",
+    "legacy": "2200",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "drag up",
+      "pull",
+      "progress ring",
+      "threshold",
+      "gesture"
+    ],
+    "borrow": "Expose a reversible threshold before revealing another surface.",
+    "reject": "Offer a labeled button instead of requiring a pull gesture.",
+    "basis": "Pull distance drives an arc before the threshold. The gesture gives feedback before the action settles.",
+    "kind": "guide"
+  },
+  {
+    "code": "1183069635",
+    "app": "Cash App",
+    "section": "shots",
+    "legacy": "2182",
+    "category": "Finance",
+    "inferred": false,
+    "family": "authenticate",
+    "cues": [
+      "lock card",
+      "security toggle",
+      "checkmark confirm",
+      "freeze funds",
+      "state confirmation"
+    ],
+    "borrow": "Pair the protected state with an explicit label on the object after receiving confirmation.",
+    "reject": "Do not dim the card on tap and imply protection before a verified result.",
+    "basis": "A badge on the card and a second indicator near the system display both communicate a change of lock state.",
+    "kind": "guide"
+  },
+  {
+    "code": "1206979010",
+    "app": "Superlist",
+    "section": "shots",
+    "legacy": "1855",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "monitor",
+    "cues": [
+      "loading",
+      "progress",
+      "line",
+      "waiting"
+    ],
+    "borrow": "Reserve a stable horizontal track for measurable work.",
+    "reject": "Without an actual denominator, use a stage label instead of simulated progress.",
+    "basis": "The guide describes an animated line along a track.",
+    "kind": "guide"
+  },
+  {
+    "code": "1211379468",
+    "app": "Wabi",
+    "section": "shots",
+    "legacy": "2175",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "authenticate",
+    "cues": [
+      "face id",
+      "permission screen",
+      "enable biometric",
+      "loading dots"
+    ],
+    "borrow": "Explain the permission before the prompt, leave a clear Skip path and show progress only after consent.",
+    "reject": "Stop decorative movement before showing authentication progress.",
+    "basis": "The biometric prompt gives motion to an illustration even while consent remains undecided.",
+    "kind": "guide"
+  },
+  {
+    "code": "1233178369",
+    "app": "Swiggy",
+    "section": "shots",
+    "legacy": "1794",
+    "category": "Food & Drink",
+    "inferred": false,
+    "family": "submit",
+    "cues": [
+      "order placed",
+      "checkmark badge",
+      "loading bridge",
+      "welcome reveal"
+    ],
+    "borrow": "Show the pending stage before confirmation. Announce the verified outcome once.",
+    "reject": "Never stage a checkmark ahead of the operation.",
+    "basis": "The confirmation mark precedes some order details. This separates recognition of an outcome from reading the specifics.",
+    "kind": "guide"
+  },
+  {
+    "code": "1251073157",
+    "app": "Gowalla",
+    "section": "shots",
+    "legacy": "0252",
+    "category": "Social Networking",
+    "inferred": false,
+    "family": "map",
+    "cues": [
+      "map",
+      "pin",
+      "detail sheet",
+      "location",
+      "tap",
+      "location detail"
+    ],
+    "borrow": "Keep the selected name synchronized with a list and expose details on request.",
+    "reject": "Do not make upward dragging the only path to a full address.",
+    "basis": "A location pin opens a second level of detail.",
+    "kind": "guide"
+  },
+  {
+    "code": "1266820628",
+    "app": "Fuse",
+    "section": "shots",
+    "legacy": "1634",
+    "category": "Finance",
+    "inferred": false,
+    "family": "confirm",
+    "cues": [
+      "wallet delete",
+      "checkbox gate",
+      "confirm morph",
+      "multi-step warning"
+    ],
+    "borrow": "Name the records, show the consequences and require a separate decision.",
+    "reject": "A stack of checkboxes can encourage rote acceptance.",
+    "basis": "Four acknowledgments gate deletion in a wallet sheet. The number of checks alone cannot establish informed consent.",
+    "kind": "guide"
+  },
+  {
+    "code": "1295500284",
+    "app": "Runmo",
+    "section": "shots",
+    "legacy": "2128",
+    "category": "Health & Fitness",
+    "inferred": false,
+    "family": "select",
+    "cues": [
+      "drag dial",
+      "scrub",
+      "live counter",
+      "distance wheel",
+      "segmented control",
+      "dark",
+      "drag"
+    ],
+    "borrow": "Keep a precise numerical value beside the adjustment.",
+    "reject": "A dial alone costs keyboard users precision.",
+    "basis": "Turning the dial changes the distance readout. Switching the time range changes what the neighboring numbers mean.",
+    "kind": "guide"
+  },
+  {
+    "code": "1296325987",
+    "app": "[untitled]",
+    "section": "shots",
+    "legacy": "0520",
+    "category": "Music",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "disc",
+      "peek",
+      "reveal",
+      "player",
+      "album"
+    ],
+    "borrow": "Keep the current item accessible while someone inspects a different one.",
+    "reject": "Do not rely on a tiny moving edge to explain a hidden command.",
+    "basis": "A pale disc edge appears and recedes behind the artwork. The mini-player stays in a separate strip.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1316930259",
+    "app": "Plasma",
+    "section": "shots",
+    "legacy": "2165",
+    "category": "Finance",
+    "inferred": false,
+    "family": "monitor",
+    "cues": [
+      "transaction detail",
+      "progress",
+      "bottom sheet",
+      "modal",
+      "finance"
+    ],
+    "borrow": "Open transaction detail from a progress-aware bottom sheet and keep the underlying state visible.",
+    "reject": "A sheet over a progress state can split attention between status and detail.",
+    "basis": "Opening a transaction raises a detail sheet over a dimmed list. The list stays at its original scale.",
+    "kind": "guide"
+  },
+  {
+    "code": "1333912452",
+    "app": "Adidas",
+    "section": "shots",
+    "legacy": "1897",
+    "category": "Shopping",
+    "inferred": false,
+    "family": "explain",
+    "cues": [
+      "onboarding",
+      "steps",
+      "preferences",
+      "progress"
+    ],
+    "borrow": "Name the current step and keep completed answers available for correction.",
+    "reject": "Never turn a permission decision into an implied prerequisite.",
+    "basis": "The setup guide describes separate segments for progress.",
+    "kind": "guide"
+  },
+  {
+    "code": "1349471702",
+    "app": "Plasma",
+    "section": "shots",
+    "legacy": "2187",
+    "category": "Finance",
+    "inferred": false,
+    "family": "recover",
+    "cues": [
+      "amount error",
+      "balance exceed",
+      "button color",
+      "input validation"
+    ],
+    "borrow": "State the available amount and give a correction beside the attempted value.",
+    "reject": "Changing a button color alone cannot explain a refusal.",
+    "basis": "The action button changes appearance when an amount fails validation. The amount field and the explanation need to agree.",
+    "kind": "guide"
+  },
+  {
+    "code": "1357381731",
+    "app": "Xiaomi Home",
+    "section": "shots",
+    "legacy": "1249",
+    "category": "Lifestyle",
+    "inferred": false,
+    "family": "reorder",
+    "cues": [
+      "reorder",
+      "rearrange",
+      "drag",
+      "card",
+      "onboarding"
+    ],
+    "borrow": "Mark the movable row and expose one insertion gap before committing.",
+    "reject": "Do not let a looping lesson substitute for visible move controls.",
+    "basis": "The guide describes a rearrangement demonstration, not a recorded success rate.",
+    "kind": "guide"
+  },
+  {
+    "code": "1365151233",
+    "app": "SoundCloud",
+    "section": "shots",
+    "legacy": "0448",
+    "category": "Music",
+    "inferred": false,
+    "family": "listen",
+    "cues": [
+      "waveform",
+      "drag",
+      "seek",
+      "audio",
+      "sound",
+      "slider",
+      "scrub",
+      "dark",
+      "audio timeline"
+    ],
+    "borrow": "Move a value against one stable ruler so the listener can retrace it.",
+    "reject": "Do not dim the other choice or hide playback controls while comparing.",
+    "basis": "A brighter, larger trace and a changing time replace much of the artwork while the total duration stays fixed.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1365871322",
+    "app": "Revolut",
+    "section": "shots",
+    "legacy": "2119",
+    "category": "Finance",
+    "inferred": false,
+    "family": "compare",
+    "cues": [
+      "pricing",
+      "plan tabs",
+      "swipe paging",
+      "perks scroll",
+      "sticky CTA"
+    ],
+    "borrow": "Keep plan labels fixed as the highlighted price changes. Offer direct tabs alongside swiping.",
+    "reject": "A changing gradient consumes attention without comparing a single benefit.",
+    "basis": "Tabs and horizontal paging both change the subscription under review. The price changes while the action stays in place.",
+    "kind": "guide"
+  },
+  {
+    "code": "1369090170",
+    "app": "Avec",
+    "section": "shots",
+    "legacy": "1950",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "recover",
+    "cues": [
+      "wrong swipe",
+      "direction hint",
+      "spring bounce",
+      "gesture teach"
+    ],
+    "borrow": "Pair directional guidance with a visible button.",
+    "reject": "Repeated bouncing cannot explain how to recover.",
+    "basis": "Moving a card the wrong way brings a directional warning into the same space as the gesture.",
+    "kind": "guide"
+  },
+  {
+    "code": "1370275260",
+    "app": "Baristro",
+    "section": "shots",
+    "legacy": "2199",
+    "category": "Food & Drink",
+    "inferred": false,
+    "family": "edit",
+    "cues": [
+      "grind dial",
+      "scrub",
+      "drag",
+      "picker",
+      "counter"
+    ],
+    "borrow": "Edit a single setting with a scrub-drag dial plus a live counter and coarse tap fallback.",
+    "reject": "Dial precision can slow a quick edit and invite over-adjustment.",
+    "basis": "The grinder dial couples a small angular adjustment to a separate number, giving a way to check precision.",
+    "kind": "guide"
+  },
+  {
+    "code": "1372240287",
+    "app": "Moods Faster",
+    "section": "shots",
+    "legacy": "2074",
+    "category": "Health & Fitness",
+    "inferred": false,
+    "family": "select",
+    "cues": [
+      "picker",
+      "pill",
+      "morph expand",
+      "sub-options",
+      "mood"
+    ],
+    "borrow": "Morph a tapped pill into a card with sub-options, dim rivals, and restore the pill on collapse.",
+    "reject": "Pill-to-card expansion spends vertical space before the user commits to a mood.",
+    "basis": "A compact mood choice grows to contain subchoices rather than sending the user to another screen.",
+    "kind": "guide"
+  },
+  {
+    "code": "1376132590",
+    "app": "CMRA",
+    "section": "shots",
+    "legacy": "2185",
+    "category": "Photo & Video",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "bottom sheet",
+      "logo flip",
+      "onboarding",
+      "detail",
+      "reveal"
+    ],
+    "borrow": "Flip a bottom-sheet header to reveal detail sections one at a time during setup.",
+    "reject": "Sequential reveals can require extra taps to reach the main detail.",
+    "basis": "A flip changes what the icon represents while the sheet provides a stationary frame.",
+    "kind": "guide"
+  },
+  {
+    "code": "1379141033",
+    "app": "Linear",
+    "section": "shots",
+    "legacy": "1627",
+    "category": "Business",
+    "inferred": false,
+    "family": "edit",
+    "cues": [
+      "issue actions",
+      "quick actions",
+      "search",
+      "bottom sheet",
+      "productivity",
+      "metadata",
+      "keyboard"
+    ],
+    "borrow": "Keep issue identity visible as a keyboard gives way to a selector.",
+    "reject": "Switching input methods must not commit or discard a draft.",
+    "basis": "An issue property opens a chooser in space previously occupied by the keyboard. The underlying issue remains the reference.",
+    "kind": "guide"
+  },
+  {
+    "code": "1382587954",
+    "app": "Airbnb",
+    "section": "shots",
+    "legacy": "2076",
+    "category": "Travel",
+    "inferred": false,
+    "family": "search",
+    "cues": [
+      "tactile tab",
+      "search",
+      "segmented",
+      "loading",
+      "discovery"
+    ],
+    "borrow": "Place search beside tactile tabs so discovery stays one tap from a segmented context.",
+    "reject": "Tab-plus-search density can blur which filter applies to results.",
+    "basis": "Selecting a tab changes both its local emphasis and the content below it. Selection and loading need distinct signals.",
+    "kind": "guide"
+  },
+  {
+    "code": "1414418684",
+    "app": "LookUp",
+    "section": "shots",
+    "legacy": "0336",
+    "category": "Reference",
+    "inferred": false,
+    "family": "select",
+    "cues": [
+      "time",
+      "picker",
+      "slider",
+      "notification"
+    ],
+    "borrow": "Pair the coarse part of day with an exact, editable time.",
+    "reject": "A curved drag alone makes precise adjustments unnecessarily difficult.",
+    "basis": "The day appears as a curved control in the guide description.",
+    "kind": "guide"
+  },
+  {
+    "code": "1421888499",
+    "app": "Queue · Movies",
+    "section": "shots",
+    "legacy": "1570",
+    "category": "Entertainment",
+    "inferred": false,
+    "family": "select",
+    "cues": [
+      "queue",
+      "movies",
+      "random",
+      "swipe",
+      "wheel"
+    ],
+    "borrow": "Separate choosing a suggestion from accepting it.",
+    "reject": "Do not randomize the result of a deliberate search.",
+    "basis": "The film selector guide uses a spinning wheel.",
+    "kind": "guide"
+  },
+  {
+    "code": "1431087212",
+    "app": "Namma Yatri",
+    "section": "shots",
+    "legacy": "1498",
+    "category": "Travel",
+    "inferred": false,
+    "family": "monitor",
+    "cues": [
+      "processing",
+      "payment",
+      "loading",
+      "spinner",
+      "progress",
+      "pending payment"
+    ],
+    "borrow": "Keep a literal stage label visible when the end time remains unknown.",
+    "reject": "A loop conveys activity, not a percentage, an acknowledgment or a recovery path.",
+    "basis": "A train crosses the view twice while the payment-processing message remains in place.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1441611695",
+    "app": "Fold",
+    "section": "shots",
+    "legacy": "0887",
+    "category": "Finance",
+    "inferred": false,
+    "family": "confirm",
+    "cues": [
+      "payment",
+      "receipt",
+      "success",
+      "checkmark",
+      "amount",
+      "transaction status"
+    ],
+    "borrow": "Keep a durable, text-first receipt; place any verified confirmation next to its subject.",
+    "reject": "Avoid particles in a financial workflow and never rely on a green check alone.",
+    "basis": "The amount and summary stay readable as a small mark resolves into a check.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1446448606",
+    "app": "District",
+    "section": "shots",
+    "legacy": "1933",
+    "category": "Lifestyle",
+    "inferred": false,
+    "family": "recover",
+    "cues": [
+      "network",
+      "offline",
+      "retry",
+      "empty",
+      "error"
+    ],
+    "borrow": "Give a connection failure a state distinct from zero matching items.",
+    "reject": "An illustration cannot replace a retry action or an explanation of what survived.",
+    "basis": "The connection-error illustration moves while the explanation and retry control stay in place.",
+    "kind": "guide"
+  },
+  {
+    "code": "1451016817",
+    "app": "MD Vinyl",
+    "section": "shots",
+    "legacy": "0844",
+    "category": "Music",
+    "inferred": false,
+    "family": "listen",
+    "cues": [
+      "vinyl",
+      "pause",
+      "turntable",
+      "spin",
+      "album"
+    ],
+    "borrow": "Attach feedback to the control that produced the change.",
+    "reject": "A spinning surface alone cannot tell a nonvisual listener whether playback started.",
+    "basis": "The arm angle and record label change while the title remains fixed.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1460297646",
+    "app": "Shop",
+    "section": "shots",
+    "legacy": "2197",
+    "category": "Shopping",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "gift globe",
+      "showcase",
+      "zoom",
+      "featured",
+      "detail"
+    ],
+    "borrow": "Reveal a featured item from a zoomable globe card with one tap to detail.",
+    "reject": "A 3D globe showcase may feel playful when a plain detail card reads faster.",
+    "basis": "An exploration action draws the viewer into an object containing smaller product representations.",
+    "kind": "guide"
+  },
+  {
+    "code": "1474252130",
+    "app": "Lemo FM",
+    "section": "shots",
+    "legacy": "0604",
+    "category": "Health & Fitness",
+    "inferred": false,
+    "family": "compare",
+    "cues": [
+      "plan",
+      "price",
+      "pricing",
+      "slider",
+      "selection"
+    ],
+    "borrow": "Tie a proposed value to its total before the next decision.",
+    "reject": "Do not collapse a discrete plan choice into an unlabeled continuous scale.",
+    "basis": "The displayed price, slider fill and accent change above a fixed Continue button.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1487118317",
+    "app": "Circle",
+    "section": "shots",
+    "legacy": "2094",
+    "category": "Lifestyle",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "menu",
+      "modal",
+      "topic",
+      "disclosure",
+      "tap"
+    ],
+    "borrow": "Carry the trigger name into the heading and return focus to its source.",
+    "reject": "Do not remove the only way out while a control changes shape.",
+    "basis": "The trigger becomes an expanded surface in the guide description.",
+    "kind": "guide"
+  },
+  {
+    "code": "1509071654",
+    "app": "Uber",
+    "section": "shots",
+    "legacy": "1940",
+    "category": "Travel",
+    "inferred": false,
+    "family": "navigate",
+    "cues": [
+      "dropoff",
+      "map",
+      "bottom sheet",
+      "shared element",
+      "cab",
+      "arrival",
+      "expand"
+    ],
+    "borrow": "Open trip detail from the compact summary and keep arrival time in one readable position.",
+    "reject": "An animated camera move can hide the one fact a hurried passenger needs.",
+    "basis": "A compact trip status opens into a larger view. The rider can connect the details to the same arrival time.",
+    "kind": "guide"
+  },
+  {
+    "code": "1532317892",
+    "app": "Co–Star",
+    "section": "shots",
+    "legacy": "1844",
+    "category": "Lifestyle",
+    "inferred": false,
+    "family": "navigate",
+    "cues": [
+      "globe zoom",
+      "map",
+      "video",
+      "story",
+      "spatial",
+      "tap"
+    ],
+    "borrow": "Use a scale change only to connect a detail to its region. Keep a direct route back.",
+    "reject": "A journey through scenery delays someone who already knows the location.",
+    "basis": "The view pulls away from a local scene toward a planetary view. The transition explains scale, not a precise location.",
+    "kind": "guide"
+  },
+  {
+    "code": "1536990172",
+    "app": "Runmo",
+    "section": "shots",
+    "legacy": "2134",
+    "category": "Health & Fitness",
+    "inferred": false,
+    "family": "monitor",
+    "cues": [
+      "distance wheel",
+      "progress",
+      "stats",
+      "workout",
+      "goal"
+    ],
+    "borrow": "Fill a distance wheel as a working-state monitor and keep goal and counter cues adjacent.",
+    "reject": "Wheel fill may reward distance alone and hide pace or effort.",
+    "basis": "Changing the year revises the progress arc and its numeric readout together.",
+    "kind": "guide"
+  },
+  {
+    "code": "1537470026",
+    "app": "Monogram",
+    "section": "shots",
+    "legacy": "2041",
+    "category": "Lifestyle",
+    "inferred": false,
+    "family": "edit",
+    "cues": [
+      "edit",
+      "input",
+      "text",
+      "keyboard",
+      "compose"
+    ],
+    "borrow": "Preserve the draft and its owner when the keyboard changes the available height.",
+    "reject": "Hiding the keyboard cannot imply save or dismissal of the draft.",
+    "basis": "The input collapses with the keyboard in the guide’s account.",
+    "kind": "guide"
+  },
+  {
+    "code": "1540973130",
+    "app": "Apple",
+    "section": "shots",
+    "legacy": "1533",
+    "category": "",
+    "inferred": true,
+    "family": "image",
+    "cues": [
+      "camera",
+      "photo",
+      "edit",
+      "styles",
+      "preview",
+      "avatar"
+    ],
+    "borrow": "Update a non-destructive preview while keeping a visible path back to the original.",
+    "reject": "Never write over the original while a person compares treatments.",
+    "basis": "The guide places a preview beside photographic choices.",
+    "kind": "guide"
+  },
+  {
+    "code": "1545017394",
+    "app": "Blinkit",
+    "section": "shots",
+    "legacy": "0479",
+    "category": "Food & Drink",
+    "inferred": false,
+    "family": "map",
+    "cues": [
+      "map",
+      "route",
+      "back",
+      "zoom",
+      "tap",
+      "bright"
+    ],
+    "borrow": "Record the original bounds before opening detail and restore them on Back.",
+    "reject": "Skip camera travel during repeated lookups or with reduced motion.",
+    "basis": "A compact map expands and has a reverse route.",
+    "kind": "guide"
+  },
+  {
+    "code": "1551272824",
+    "app": "Amie",
+    "section": "shots",
+    "legacy": "0326",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "schedule",
+    "cues": [
+      "schedule",
+      "date",
+      "picker",
+      "calendar",
+      "day",
+      "settings"
+    ],
+    "borrow": "Keep the chosen date visible across changes in the calendar view.",
+    "reject": "Changing the view should not reserve the date or move the meeting.",
+    "basis": "A calendar view selector opens inside a sheet.",
+    "kind": "guide"
+  },
+  {
+    "code": "1564737683",
+    "app": "Family",
+    "section": "shots",
+    "legacy": "1358",
+    "category": "Utilities",
+    "inferred": false,
+    "family": "payment",
+    "cues": [
+      "transfer",
+      "review",
+      "fee",
+      "confirmation",
+      "option",
+      "money"
+    ],
+    "borrow": "Surface any changed total and require a new review before confirming it.",
+    "reject": "Do not bury an added cost in a sheet or reuse approval for an earlier total.",
+    "basis": "Option marks change in a sheet. The next visible review shows a changed fee and action label.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1576647838",
+    "app": "Superlist",
+    "section": "shots",
+    "legacy": "1196",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "edit",
+    "cues": [
+      "note",
+      "draft",
+      "editor",
+      "text",
+      "typing"
+    ],
+    "borrow": "Give a new line room without losing the editor’s heading or insert position.",
+    "reject": "Do not simulate typing a user's draft. Distinguish examples from saved content.",
+    "basis": "The guide describes a note growing to fit successive lines during onboarding.",
+    "kind": "guide"
+  },
+  {
+    "code": "1590015945",
+    "app": "Opal",
+    "section": "shots",
+    "legacy": "2036",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "confirm",
+    "cues": [
+      "hold commit",
+      "long press",
+      "progress fill",
+      "cancel release"
+    ],
+    "borrow": "Cancel on early release. Offer an untimed confirmation button.",
+    "reject": "A sustained hold can exclude keyboard users and people with motor impairments.",
+    "basis": "A sustained press fills the action surface. Release before completion and final authorization need separate meanings.",
+    "kind": "guide"
+  },
+  {
+    "code": "1597364899",
+    "app": "Fold",
+    "section": "shots",
+    "legacy": "1466",
+    "category": "Finance",
+    "inferred": false,
+    "family": "filter",
+    "cues": [
+      "calendar",
+      "filter",
+      "year",
+      "month",
+      "picker",
+      "date granularity"
+    ],
+    "borrow": "Preserve the date while switching granularity and offer direct buttons.",
+    "reject": "Never require a sequence of swipes to reach a distant year.",
+    "basis": "A date sheet separates month and year views.",
+    "kind": "guide"
+  },
+  {
+    "code": "1601675989",
+    "app": "Duolingo",
+    "section": "shots",
+    "legacy": "2083",
+    "category": "Education",
+    "inferred": false,
+    "family": "compare",
+    "cues": [
+      "pricing",
+      "comparison table",
+      "free vs premium",
+      "checkmark column",
+      "price comparison"
+    ],
+    "borrow": "Align shared criteria and show the values for each tier simultaneously.",
+    "reject": "Avoid staggered checkmarks or steering the eye to the most expensive choice.",
+    "basis": "Plan differences arrive one row at a time. The animation can obscure a comparison until the final row arrives.",
+    "kind": "guide"
+  },
+  {
+    "code": "1613228360",
+    "app": "Honk",
+    "section": "shots",
+    "legacy": "1324",
+    "category": "Social Networking",
+    "inferred": false,
+    "family": "edit",
+    "cues": [
+      "chat",
+      "message",
+      "typing",
+      "comment",
+      "reply"
+    ],
+    "borrow": "Use content height to keep the newest line in view while composing.",
+    "reject": "Do not transmit or announce an unfinished message on each keystroke.",
+    "basis": "The guide describes a message changing as characters arrive.",
+    "kind": "guide"
+  },
+  {
+    "code": "1630284011",
+    "app": "Elevate",
+    "section": "shots",
+    "legacy": "1889",
+    "category": "Education",
+    "inferred": false,
+    "family": "recover",
+    "cues": [
+      "wrong answer",
+      "error collapse",
+      "feedback loop",
+      "retry continue"
+    ],
+    "borrow": "Explain a refusal next to the input and preserve it for repair.",
+    "reject": "Do not clear the attempt, rely on red alone or animate away the explanation.",
+    "basis": "An answer triggers feedback close to the learner’s choice. A second visual sequence handles the outcome.",
+    "kind": "guide"
+  },
+  {
+    "code": "1631015963",
+    "app": "Edits",
+    "section": "shots",
+    "legacy": "1537",
+    "category": "Photo & Video",
+    "inferred": false,
+    "family": "submit",
+    "cues": [
+      "export progress",
+      "percent counter",
+      "share options",
+      "permission toast"
+    ],
+    "borrow": "Use numbers only with a trustworthy denominator and confirmed progress.",
+    "reject": "A ring reaching its endpoint cannot prove completion.",
+    "basis": "Export progress traces the perimeter of the preview. The artifact stays recognizable while processing continues.",
+    "kind": "guide"
+  },
+  {
+    "code": "1634000356",
+    "app": "Timepage",
+    "section": "shots",
+    "legacy": "1507",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "schedule",
+    "cues": [
+      "calendar",
+      "density",
+      "time",
+      "pinch",
+      "resize",
+      "calendar zoom"
+    ],
+    "borrow": "Keep the selected appointment anchored when the visible interval changes.",
+    "reject": "Offer an explicit view switch. Do not require a two-finger gesture.",
+    "basis": "The guide describes a calendar with adjustable time density.",
+    "kind": "guide"
+  },
+  {
+    "code": "1636238134",
+    "app": "CRED",
+    "section": "shots",
+    "legacy": "1944",
+    "category": "Finance",
+    "inferred": false,
+    "family": "authenticate",
+    "cues": [
+      "face id",
+      "pay auth",
+      "morph checkmark",
+      "scan loop"
+    ],
+    "borrow": "Keep the request in its account context. Separate authorization from outcome.",
+    "reject": "A biometric success mark does not prove that money arrived.",
+    "basis": "An onboarding preview demonstrates a scanner and biometric symbol. A looping illustration cannot establish identity.",
+    "kind": "guide"
+  },
+  {
+    "code": "1641945550",
+    "app": "Bevel",
+    "section": "shots",
+    "legacy": "2202",
+    "category": "Health & Fitness",
+    "inferred": false,
+    "family": "select",
+    "cues": [
+      "onboarding",
+      "swipe",
+      "picker",
+      "preview",
+      "persona",
+      "choice",
+      "dark",
+      "carousel",
+      "tap"
+    ],
+    "borrow": "Pair each candidate with a short explanation without moving the final button.",
+    "reject": "Never delay names or keyboard access until an entrance animation finishes.",
+    "basis": "The header and bottom action stay in place while the central preview, name and description change.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1643463131",
+    "app": "LEGO",
+    "section": "shots",
+    "legacy": "2070",
+    "category": "Entertainment",
+    "inferred": false,
+    "family": "seek",
+    "cues": [
+      "slider",
+      "scrub",
+      "timeline",
+      "step indicators",
+      "build sequence",
+      "build step"
+    ],
+    "borrow": "Mark the position in an ordered sequence and let people inspect any step.",
+    "reject": "Never hide a chapter or skip a step when motion stops.",
+    "basis": "The model changes construction stage with the slider. A nearby step marker identifies the current position.",
+    "kind": "guide"
+  },
+  {
+    "code": "1645839205",
+    "app": "CRED",
+    "section": "shots",
+    "legacy": "2122",
+    "category": "Finance",
+    "inferred": false,
+    "family": "edit",
+    "cues": [
+      "slider",
+      "scrub",
+      "counter",
+      "ticket",
+      "reward"
+    ],
+    "borrow": "Use a slider scrub to edit a value and show the counter update before any reward state appears.",
+    "reject": "Reward particles can distract from the edited number.",
+    "basis": "One drag changes a quantity and a linked amount. The amount needs more prominence than the moving handle.",
+    "kind": "guide"
+  },
+  {
+    "code": "1660674655",
+    "app": "Discord",
+    "section": "shots",
+    "legacy": "1198",
+    "category": "Social Networking",
+    "inferred": false,
+    "family": "authenticate",
+    "cues": [
+      "notifications",
+      "permission",
+      "opt in",
+      "allow"
+    ],
+    "borrow": "Keep the permission purpose near the control that requests it.",
+    "reject": "Leave refusal as easy to find as acceptance. Do not pressure it with a loop.",
+    "basis": "The guide describes a repeated visual prompt near a permission request.",
+    "kind": "guide"
+  },
+  {
+    "code": "1661323237",
+    "app": "Wolt",
+    "section": "shots",
+    "legacy": "1465",
+    "category": "Food & Drink",
+    "inferred": false,
+    "family": "monitor",
+    "cues": [
+      "shipment",
+      "order",
+      "map",
+      "status",
+      "delivery"
+    ],
+    "borrow": "Retain a last verified status and an action to reopen its detail.",
+    "reject": "Do not let a transient notification stand in for a tracking record.",
+    "basis": "A compact status appears after the detailed sheet closes.",
+    "kind": "guide"
+  },
+  {
+    "code": "1680845157",
+    "app": "Family",
+    "section": "shots",
+    "legacy": "1396",
+    "category": "Utilities",
+    "inferred": false,
+    "family": "confirm",
+    "cues": [
+      "transaction confirm",
+      "spinner morph",
+      "shared element",
+      "progress bridge"
+    ],
+    "borrow": "Retain one visible anchor linking the submitted action to the pending state.",
+    "reject": "Keep the label and total still. A spinner cannot establish success.",
+    "basis": "The same action changes to a busy indicator before the presentation expands. This identifies the start of processing.",
+    "kind": "guide"
+  },
+  {
+    "code": "1681248771",
+    "app": "Kuvera",
+    "section": "shots",
+    "legacy": "2151",
+    "category": "Finance",
+    "inferred": false,
+    "family": "select",
+    "cues": [
+      "picker",
+      "ticker",
+      "stock logo",
+      "graph switch",
+      "tap"
+    ],
+    "borrow": "Center the tapped ticker item and crossfade the header and graph to the new asset, keeping the ticker as the anchor.",
+    "reject": "A full header and graph update on every tap can feel heavy for casual scanning.",
+    "basis": "A change of stock symbol affects the header and plot together. The selected symbol links the views.",
+    "kind": "guide"
+  },
+  {
+    "code": "1693923315",
+    "app": "Duolingo",
+    "section": "shots",
+    "legacy": "0275",
+    "category": "Education",
+    "inferred": false,
+    "family": "authenticate",
+    "cues": [
+      "permission",
+      "notification",
+      "sheet",
+      "consent"
+    ],
+    "borrow": "Explain the benefit at the point of need before opening a system prompt.",
+    "reject": "Avoid a mascot or moving target that makes refusal harder.",
+    "basis": "A lesson leads into a notification prompt.",
+    "kind": "guide"
+  },
+  {
+    "code": "1723227535",
+    "app": "Airbnb",
+    "section": "shots",
+    "legacy": "1333",
+    "category": "Travel",
+    "inferred": false,
+    "family": "payment",
+    "cues": [
+      "3d",
+      "payment",
+      "success",
+      "processing",
+      "terminal",
+      "card"
+    ],
+    "borrow": "Distinguish processing from a final receipt with two different status messages.",
+    "reject": "Do not let an illustration displace the recipient or signal success on its own clock.",
+    "basis": "A terminal illustration occupies the screen during review. A separate confirmation replaces it later.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1729999327",
+    "app": "ChatGPT",
+    "section": "shots",
+    "legacy": "2192",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "mascot showcase",
+      "navigation bar",
+      "morph",
+      "onboarding",
+      "detail"
+    ],
+    "borrow": "Introduce a product symbol beside the first working action, not in front of it.",
+    "reject": "Do not make someone watch a character entrance before reaching navigation.",
+    "basis": "An introductory character develops from a small mark. It occupies attention before the first navigation choice.",
+    "kind": "guide"
+  },
+  {
+    "code": "1746725157",
+    "app": "Threads",
+    "section": "shots",
+    "legacy": "1964",
+    "category": "Social Networking",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "player reveal",
+      "sound",
+      "spin",
+      "detail",
+      "audio"
+    ],
+    "borrow": "Change the transport label on confirmed playback, then use optional movement beside it.",
+    "reject": "A spinning illustration cannot establish whether audio started.",
+    "basis": "Play changes to Pause while the record illustration moves. The button carries the literal state.",
+    "kind": "guide"
+  },
+  {
+    "code": "1775320981",
+    "app": "Plasma",
+    "section": "shots",
+    "legacy": "2170",
+    "category": "Finance",
+    "inferred": false,
+    "family": "compare",
+    "cues": [
+      "segmented control",
+      "pricing tiers",
+      "card switch",
+      "comparison table"
+    ],
+    "borrow": "Switch tiers through a segmented bar, crossfade benefit details, then scroll to a shared comparison table.",
+    "reject": "Theme shifts per tier can distract from benefit differences during comparison.",
+    "basis": "The active tier changes in one segmented control. Benefit text and the comparison below it respond together.",
+    "kind": "guide"
+  },
+  {
+    "code": "1847992053",
+    "app": "Amie",
+    "section": "shots",
+    "legacy": "0322",
+    "category": "Productivity",
+    "inferred": false,
+    "family": "reorder",
+    "cues": [
+      "drag",
+      "dock",
+      "calendar",
+      "task",
+      "threshold",
+      "vertical drag"
+    ],
+    "borrow": "Define a release threshold and let a short move return to its origin.",
+    "reject": "Do not collapse the list when a user needs to check adjacent positions.",
+    "basis": "The guide describes a threshold between an expanded list and a compact dock.",
+    "kind": "guide"
+  },
+  {
+    "code": "1851038948",
+    "app": "Google",
+    "section": "shots",
+    "legacy": "1476",
+    "category": "Utilities",
+    "inferred": false,
+    "family": "filter",
+    "cues": [
+      "search morph",
+      "AI mode",
+      "prompt interface",
+      "sample pills",
+      "full-screen"
+    ],
+    "borrow": "Grow the search bar into a full-screen prompt surface with sample action pills, preserving the bar as the entry anchor.",
+    "reject": "Full-screen morph hides browse context and forces a mode decision before a plain query.",
+    "basis": "A compact search entry expands into a conversational workspace. It needs a clear route back to the previous query.",
+    "kind": "guide"
+  },
+  {
+    "code": "1855533807",
+    "app": "Airbnb",
+    "section": "shots",
+    "legacy": "1261",
+    "category": "Travel",
+    "inferred": false,
+    "family": "filter",
+    "cues": [
+      "search tab",
+      "segmented control",
+      "form morph",
+      "tab switch",
+      "filter fields"
+    ],
+    "borrow": "Expand search into an overlay, switch category tabs with a sliding indicator, and morph form fields per tab.",
+    "reject": "Full-screen expansion buries the current result context when the user changes category.",
+    "basis": "The expanded query surface contains switches for different kinds of stays and activities. Changing scope can change the form.",
+    "kind": "guide"
+  },
+  {
+    "code": "1872124092",
+    "app": "Quartr",
+    "section": "shots",
+    "legacy": "1748",
+    "category": "Finance",
+    "inferred": false,
+    "family": "listen",
+    "cues": [
+      "chapter",
+      "scrub",
+      "timestamp",
+      "player",
+      "podcast",
+      "audio",
+      "dark",
+      "seek",
+      "timeline"
+    ],
+    "borrow": "Keep labels and Play still as the value changes. Give the preview a name as well as a number.",
+    "reject": "Avoid moving or crossfading the only readable value during rapid input.",
+    "basis": "Time and chapter text change in both directions. The transport controls stay put.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "1878214014",
+    "app": "Revolut",
+    "section": "shots",
+    "legacy": "2120",
+    "category": "Finance",
+    "inferred": false,
+    "family": "confirm",
+    "cues": [
+      "pocket close",
+      "bottom sheet",
+      "confirm modal",
+      "particle delete",
+      "finance destroy"
+    ],
+    "borrow": "Show the exact target, balance and irreversible consequence before the final verb.",
+    "reject": "Do not disperse the record before confirmation.",
+    "basis": "Closing a pocket requires explicit confirmation before the dramatic exit effect. The exit cannot substitute for confirmation.",
+    "kind": "guide"
+  },
+  {
+    "code": "1893272550",
+    "app": "Duolingo",
+    "section": "shots",
+    "legacy": "1974",
+    "category": "Education",
+    "inferred": false,
+    "family": "submit",
+    "cues": [
+      "send gift",
+      "disable double",
+      "countdown timer",
+      "confetti burst",
+      "cooldown"
+    ],
+    "borrow": "Disable a repeated activation while a request remains unresolved; announce its outcome once.",
+    "reject": "A cooldown alone cannot guarantee that two accepted requests have distinct purposes.",
+    "basis": "A gift submission disables its trigger and shows a countdown. The enabled state and the celebration convey different information.",
+    "kind": "guide"
+  },
+  {
+    "code": "1902100962",
+    "app": "Edits",
+    "section": "shots",
+    "legacy": "1245",
+    "category": "Photo & Video",
+    "inferred": false,
+    "family": "seek",
+    "cues": [
+      "ruler",
+      "duration",
+      "scrub",
+      "timer",
+      "clip"
+    ],
+    "borrow": "Line up a precise duration with a direct control and keyboard stepper.",
+    "reject": "A custom ruler without a readable value costs precision.",
+    "basis": "The guide pairs a time ruler with a numerical readout.",
+    "kind": "guide"
+  },
+  {
+    "code": "1903973058",
+    "app": "Quartr",
+    "section": "shots",
+    "legacy": "1821",
+    "category": "Finance",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "expand",
+      "click",
+      "suggestion",
+      "details",
+      "grid"
+    ],
+    "borrow": "Load detail next to the selected suggestion without resetting the query.",
+    "reject": "Do not chain entrances before returning a usable result.",
+    "basis": "The guide links a tapped suggestion to a progressive reveal.",
+    "kind": "guide"
+  },
+  {
+    "code": "1920758992",
+    "app": "Uber",
+    "section": "shots",
+    "legacy": "2108",
+    "category": "Travel",
+    "inferred": false,
+    "family": "search",
+    "cues": [
+      "search",
+      "field",
+      "border",
+      "focus"
+    ],
+    "borrow": "Give the query a durable, unmistakable edge in the resting view.",
+    "reject": "A traveling highlight can resemble focus without indicating actual keyboard location.",
+    "basis": "The guide describes a moving border on a search field.",
+    "kind": "guide"
+  },
+  {
+    "code": "1930087106",
+    "app": "Photos",
+    "section": "shots",
+    "legacy": "0898",
+    "category": "Photo & Video",
+    "inferred": false,
+    "family": "image",
+    "cues": [
+      "photo",
+      "image",
+      "cleanup",
+      "tooltip",
+      "edit"
+    ],
+    "borrow": "Attach the first-use hint to the tool it explains and leave undo visible.",
+    "reject": "Do not repeat instruction motion over the area under inspection.",
+    "basis": "An instruction appears above the editing controls.",
+    "kind": "guide"
+  },
+  {
+    "code": "1946922286",
+    "app": "District",
+    "section": "shots",
+    "legacy": "2102",
+    "category": "Lifestyle",
+    "inferred": false,
+    "family": "select",
+    "cues": [
+      "picker",
+      "carousel",
+      "scroll snap",
+      "centered card",
+      "destination",
+      "snap"
+    ],
+    "borrow": "Snap the centered card to full detail while neighbors shrink into compact rows, then require a confirm tap.",
+    "reject": "Center-only expansion hides neighboring options and slows browsing of long lists.",
+    "basis": "A destination gains detail and larger artwork as it reaches the center. The neighboring options contract.",
+    "kind": "guide"
+  },
+  {
+    "code": "1947666006",
+    "app": "Corner",
+    "section": "shots",
+    "legacy": "1825",
+    "category": "Social Networking",
+    "inferred": false,
+    "family": "navigate",
+    "cues": [
+      "map ready",
+      "loading",
+      "progress",
+      "getting ready",
+      "spatial"
+    ],
+    "borrow": "Show map readiness with a compact progress state before enabling route controls.",
+    "reject": "A loading gate can feel redundant when the map is already partly usable.",
+    "basis": "The map gains content in stages while a separate label reports the current operation.",
+    "kind": "guide"
+  },
+  {
+    "code": "1953047686",
+    "app": "Picky",
+    "section": "shots",
+    "legacy": "2003",
+    "category": "Photo & Video",
+    "inferred": false,
+    "family": "compare",
+    "cues": [
+      "card stack",
+      "two cards",
+      "sort",
+      "scan",
+      "shuffle"
+    ],
+    "borrow": "Bring two cards together, then cycle the front card behind the back card to preview pair-wise sorting.",
+    "reject": "A continuous shuffle loop can mask the pair decision and delay a clear keep or discard action.",
+    "basis": "Two items converge and exchange stacking order. One item becomes less legible at the point of comparison.",
+    "kind": "guide"
+  },
+  {
+    "code": "1955483596",
+    "app": "CRED",
+    "section": "shots",
+    "legacy": "2098",
+    "category": "Finance",
+    "inferred": false,
+    "family": "payment",
+    "cues": [
+      "swipe to pay",
+      "drag slider",
+      "threshold",
+      "confirmation",
+      "success state",
+      "confirm",
+      "track"
+    ],
+    "borrow": "Use progress to preview an action. Request confirmation on a separate control.",
+    "reject": "A swipe provides no receipt and excludes people who cannot drag.",
+    "basis": "The checkout track offers continuous feedback before a threshold changes the outcome. A threshold crossing need not authorize payment.",
+    "kind": "guide"
+  },
+  {
+    "code": "1962185361",
+    "app": "District",
+    "section": "shots",
+    "legacy": "2060",
+    "category": "Lifestyle",
+    "inferred": false,
+    "family": "recover",
+    "cues": [
+      "offline state",
+      "no internet",
+      "empty state",
+      "retry action"
+    ],
+    "borrow": "Pair the offline explanation with one named recovery action. Preserve the work behind it.",
+    "reject": "A repeated sweep can look like an active connection attempt even when nothing runs.",
+    "basis": "A sweeping light illustrates an offline state. It never provides a factual estimate of when connectivity will return.",
+    "kind": "guide"
+  },
+  {
+    "code": "1991653654",
+    "app": "Trading View",
+    "section": "shots",
+    "legacy": "0138",
+    "category": "Finance",
+    "inferred": false,
+    "family": "monitor",
+    "cues": [
+      "chart",
+      "graph",
+      "timeline",
+      "tooltip",
+      "scrub",
+      "time series"
+    ],
+    "borrow": "Pair the selected time with its value and an accessible data row.",
+    "reject": "Do not make a hover tooltip the only way to read a changing value.",
+    "basis": "A chart uses a moving guide and value label.",
+    "kind": "guide"
+  },
+  {
+    "code": "1993664812",
+    "app": "Plasma",
+    "section": "shots",
+    "legacy": "2163",
+    "category": "Finance",
+    "inferred": false,
+    "family": "authenticate",
+    "cues": [
+      "pin entry",
+      "card activate",
+      "keypad step",
+      "3d card"
+    ],
+    "borrow": "Keep a masked identifier in view as each setup requirement receives validation.",
+    "reject": "Do not imply activation through a graphic change alone.",
+    "basis": "Card activation changes the orientation of the card and the surrounding setup view. Rotation alone does not prove activation.",
+    "kind": "guide"
+  },
+  {
+    "code": "3008428869",
+    "app": "Dropbox Brand Guidelines",
+    "section": "appsites",
+    "legacy": "008",
+    "category": "",
+    "inferred": false,
+    "family": "navigate",
+    "cues": [
+      "menu grid morph",
+      "full-screen to tile",
+      "spatial transition",
+      "close return"
+    ],
+    "borrow": "Return focus to the exact index entry that opened the detail. Keep neighboring names visible.",
+    "reject": "Do not rely on a spatial transition to communicate the destination to keyboard users.",
+    "basis": "Closing a full view returns it to a particular place in the navigation grid. This gives the reader a spatial return address.",
+    "kind": "guide"
+  },
+  {
+    "code": "3021288414",
+    "app": "Stripe Press",
+    "section": "appsites",
+    "legacy": "006",
+    "category": "",
+    "inferred": false,
+    "family": "browse",
+    "cues": [
+      "book",
+      "list",
+      "scroll",
+      "collection",
+      "index"
+    ],
+    "borrow": "Use the same identifying title in the detail and its parent index.",
+    "reject": "Avoid tying access to the index to a precise scroll position.",
+    "basis": "One book becomes part of a stack in the guide description.",
+    "kind": "guide"
+  },
+  {
+    "code": "3054029935",
+    "app": "Ryuki Place",
+    "section": "appsites",
+    "legacy": "068",
+    "category": "",
+    "inferred": false,
+    "family": "explain",
+    "cues": [
+      "cassette swipe",
+      "play state spools",
+      "snap carousel",
+      "audio bar"
+    ],
+    "borrow": "Give the selected track a name and explicit transport controls. Run a visual cue only during playback.",
+    "reject": "A moving object suggests playback even when the device rejects the request.",
+    "basis": "Tape-shaped choices move horizontally. A moving spool represents playback separately from selection.",
+    "kind": "guide"
+  },
+  {
+    "code": "3186723102",
+    "app": "Alter",
+    "section": "appsites",
+    "legacy": "017",
+    "category": "",
+    "inferred": false,
+    "family": "explain",
+    "cues": [
+      "double-tap inspect",
+      "drag rotate book",
+      "cover spine back",
+      "inertial damping"
+    ],
+    "borrow": "Pair direct views of each meaningful face with an optional drag and Reset.",
+    "reject": "Do not require dexterity to uncover information on the back of an object.",
+    "basis": "The publication can turn to expose a surface not visible from the default angle. An exploratory gesture precedes manipulation.",
+    "kind": "guide"
+  },
+  {
+    "code": "3248833128",
+    "app": "Stripe Sessions",
+    "section": "appsites",
+    "legacy": "053",
+    "category": "",
+    "inferred": false,
+    "family": "navigate",
+    "cues": [
+      "speaker carousel",
+      "arrow controls",
+      "swipe tilt snap",
+      "3D perspective",
+      "arrow button"
+    ],
+    "borrow": "Offer arrow buttons and swiping with the same resting alignment. Announce the final position once.",
+    "reject": "A tilt cannot substitute for a selected item label.",
+    "basis": "Dragging and arrow controls both move through speakers. Tilting reinforces the direction of travel.",
+    "kind": "guide"
+  },
+  {
+    "code": "3291901830",
+    "app": "Bread",
+    "section": "appsites",
+    "legacy": "076",
+    "category": "",
+    "inferred": false,
+    "family": "compare",
+    "cues": [
+      "scratch reveal",
+      "before after card",
+      "scrub mask",
+      "points reward"
+    ],
+    "borrow": "Let a one-step reveal uncover the same result as exploration. Keep the result readable.",
+    "reject": "A reward that requires covering a surface with a pointer excludes alternative inputs.",
+    "basis": "Removing a cover reveals a result in stages. The revealed amount depends on how much of the field the visitor traverses.",
+    "kind": "guide"
+  },
+  {
+    "code": "3322050537",
+    "app": "Zero",
+    "section": "appsites",
+    "legacy": "084",
+    "category": "",
+    "inferred": false,
+    "family": "explain",
+    "cues": [
+      "draw zero gesture",
+      "tap and hold",
+      "scroll WebGL story",
+      "XP checkpoints"
+    ],
+    "borrow": "Use a hand-drawn mark to signal a chapter boundary. Keep a direct text route through the entire story.",
+    "reject": "Requiring both drawing and a sustained hold creates two unnecessary barriers to reading.",
+    "basis": "A drawing gesture and timed interactions gate parts of the story. The route demands multiple input skills.",
+    "kind": "guide"
+  },
+  {
+    "code": "3356728670",
+    "app": "The Steve Jobs Archive",
+    "section": "appsites",
+    "legacy": "063",
+    "category": "",
+    "inferred": false,
+    "family": "navigate",
+    "cues": [
+      "chapter index",
+      "mini-map scrub",
+      "zoom to reader",
+      "scroll position track"
+    ],
+    "borrow": "Keep the chapter index and selected passage linked. Let Enter open the passage and Back restore the index.",
+    "reject": "Zoom without a text position makes a long work harder to resume.",
+    "basis": "The miniature pages move under a chapter index. The index retains an overview when a reader jumps between distant passages.",
+    "kind": "guide"
+  },
+  {
+    "code": "3409462009",
+    "app": "Super Random Studio",
+    "section": "appsites",
+    "legacy": "015",
+    "category": "",
+    "inferred": false,
+    "family": "explain",
+    "cues": [
+      "Venn selector wheels",
+      "modifier keywords",
+      "intersection settle",
+      "generated thumbnail"
+    ],
+    "borrow": "Name each input independently and show both choices beside the combined result.",
+    "reject": "A pair of moving wheels hides the combination rule from someone using a keyboard.",
+    "basis": "Two selectors contribute words to one combination. A preview connects the overlap to the resulting image.",
+    "kind": "guide"
+  },
+  {
+    "code": "3557941466",
+    "app": "Linear",
+    "section": "appsites",
+    "legacy": "038",
+    "category": "",
+    "inferred": false,
+    "family": "navigate",
+    "cues": [
+      "horizontal scroll HUD",
+      "compass arc",
+      "milestone ticks",
+      "wheel hijack risk"
+    ],
+    "borrow": "Confine the moving indicator to its own control. Give milestones direct links.",
+    "reject": "Page-wide wheel capture turns a normal attempt to scroll into an unexpected selection.",
+    "basis": "A curved scale tracks horizontal movement. The marker provides orientation independently of the headline.",
+    "kind": "guide"
+  },
+  {
+    "code": "3693817377",
+    "app": "Dub",
+    "section": "appsites",
+    "legacy": "018",
+    "category": "",
+    "inferred": false,
+    "family": "compare",
+    "cues": [
+      "slide to compare",
+      "masked reveal",
+      "product tabs",
+      "side by side"
+    ],
+    "borrow": "Compare two aligned specimens on a single axis. Provide a fixed comparison table with the same facts.",
+    "reject": "A draggable mask hides half the evidence when a decision depends on reading both versions at once.",
+    "basis": "One divider exposes two versions of the same feature. Tabs change which feature sits beneath the divider.",
+    "kind": "guide"
+  },
+  {
+    "code": "3706077884",
+    "app": "Shop",
+    "section": "appsites",
+    "legacy": "056",
+    "category": "",
+    "inferred": false,
+    "family": "browse",
+    "cues": [
+      "timed carousel",
+      "category cycle",
+      "pill pagination",
+      "pause control"
+    ],
+    "borrow": "Start with an inspectable still. Let the visitor choose a category and control any later cycling.",
+    "reject": "Do not replace the current selection while someone reads it.",
+    "basis": "Product groups rotate automatically. An independent position marker shows which group currently occupies the stage.",
+    "kind": "guide"
+  },
+  {
+    "code": "3764183039",
+    "app": "Shoe Finder",
+    "section": "appsites",
+    "legacy": "064",
+    "category": "",
+    "inferred": false,
+    "family": "browse",
+    "cues": [
+      "3D grid pan",
+      "minimap radar",
+      "filter re-index",
+      "zoom to detail",
+      "tap"
+    ],
+    "borrow": "Pair a spatial view with a synchronized list. Expose filtering and zoom without a drag.",
+    "reject": "Do not require camera travel to scan prices or locate a specific item.",
+    "basis": "Filters reorganize a spatial catalog. The overview and zoom controls help recover a position after the arrangement changes.",
+    "kind": "guide"
+  },
+  {
+    "code": "3769060802",
+    "app": "Visitors",
+    "section": "appsites",
+    "legacy": "046",
+    "category": "",
+    "inferred": false,
+    "family": "browse",
+    "cues": [
+      "3D globe pins",
+      "tap expand card",
+      "drag collapse",
+      "visitor counts"
+    ],
+    "borrow": "Open a named list from a region and return focus to that region on Escape.",
+    "reject": "A rotating surface makes a poor selection target. Pause it while someone chooses.",
+    "basis": "The globe keeps moving behind visitor details. Opening a detail and dismissing it require less space than displaying every label.",
+    "kind": "guide"
+  },
+  {
+    "code": "3818276127",
+    "app": "Avara",
+    "section": "appsites",
+    "legacy": "069",
+    "category": "",
+    "inferred": false,
+    "family": "compare",
+    "cues": [
+      "tap sticker focus",
+      "bottom sheet info",
+      "grid to detail",
+      "dismiss return"
+    ],
+    "borrow": "Let one selected object identify the detail pane. Restore focus to its original slot on close.",
+    "reject": "One transient sheet at a time puts the comparison burden on memory.",
+    "basis": "Selecting an icon gives it a larger position above additional information. Its enlarged form ties the detail to the original choice.",
+    "kind": "guide"
+  },
+  {
+    "code": "3879972764",
+    "app": "Paper",
+    "section": "appsites",
+    "legacy": "097",
+    "category": "",
+    "inferred": false,
+    "family": "browse",
+    "cues": [
+      "typography",
+      "font",
+      "book",
+      "specimen",
+      "editorial"
+    ],
+    "borrow": "Give one real passage enough space to demonstrate the type.",
+    "reject": "Continuous page turns set the pace for the reader and defeat direct citation.",
+    "basis": "A specimen turns pages automatically.",
+    "kind": "guide"
+  },
+  {
+    "code": "3925722292",
+    "app": "Interface Craft",
+    "section": "appsites",
+    "legacy": "045",
+    "category": "",
+    "inferred": false,
+    "family": "browse",
+    "cues": [
+      "card deck swipe",
+      "drag dismiss",
+      "spring next",
+      "focus restore",
+      "swipe"
+    ],
+    "borrow": "Make Next and Previous reversible. Keep the current title and position next to those controls.",
+    "reject": "Removing an item on a short diagonal drag can punish an attempt to scroll.",
+    "basis": "When the front item leaves the deck the next one advances into its place. The sequence favors inspection of one item at a time.",
+    "kind": "guide"
+  },
+  {
+    "code": "3972163748",
+    "app": "Desktop FM",
+    "section": "appsites",
+    "legacy": "043",
+    "category": "",
+    "inferred": false,
+    "family": "present",
+    "cues": [
+      "disc",
+      "spin",
+      "music",
+      "hero",
+      "3d",
+      "sound",
+      "record"
+    ],
+    "borrow": "Let one object carry identity while the main action keeps its place.",
+    "reject": "The turning disc says little about two sounds. Use real signal differences in a comparison.",
+    "basis": "A disc turns through an edge-on view above a stationary action strip.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "4238167080",
+    "app": "Tinder",
+    "section": "motion",
+    "legacy": "080",
+    "category": "",
+    "inferred": false,
+    "family": "celebrate",
+    "cues": [
+      "chrome flame",
+      "cutdown",
+      "fluid type",
+      "static end state"
+    ],
+    "borrow": "Mark a verified milestone once and leave its meaning visible at rest.",
+    "reject": "Do not copy the brand object or repeat its spin on every card.",
+    "basis": "A dimensional identity mark alternates with photography. The change of medium marks an editorial beat.",
+    "kind": "guide"
+  },
+  {
+    "code": "4270661345",
+    "app": "ElevenLabs",
+    "section": "motion",
+    "legacy": "059",
+    "category": "",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "backspace retype",
+      "voice badge",
+      "audio sphere",
+      "model switch"
+    ],
+    "borrow": "Show the active mode in readable text first. Let an adjacent mark change once to emphasize the switch.",
+    "reject": "Erasing and retyping a value can look like an actual edit.",
+    "basis": "The system varies letterforms and voice indicators around one compact symbol. Repetition gives a stable point of recognition.",
+    "kind": "guide"
+  },
+  {
+    "code": "4273533652",
+    "app": "Circuit",
+    "section": "motion",
+    "legacy": "196",
+    "category": "",
+    "inferred": false,
+    "family": "explain",
+    "cues": [
+      "stepped destination roll",
+      "hub index",
+      "turntable rotation",
+      "static end state"
+    ],
+    "borrow": "Keep the selected location readable at rest. Shorten the arrival cue on repeated use.",
+    "reject": "A rotating sign can hide the city name precisely when someone needs it.",
+    "basis": "Location text changes inside a persistent shape. The movement connects changes of city without replacing the entire composition.",
+    "kind": "guide"
+  },
+  {
+    "code": "4285956144",
+    "app": "Enroute",
+    "section": "motion",
+    "legacy": "149",
+    "category": "",
+    "inferred": false,
+    "family": "orient",
+    "cues": [
+      "strobe cut",
+      "glitch transition",
+      "metallic mark",
+      "rhythmic pulse"
+    ],
+    "borrow": "Keep a location marker stable as surrounding sections change.",
+    "reject": "Reject flashing transitions. Use a still landmark and direct labels.",
+    "basis": "A rotating metal letter and abrupt cuts contrast with quiet supporting type. Their visual intensity warrants a still alternative.",
+    "kind": "guide"
+  },
+  {
+    "code": "4446505399",
+    "app": "Google I/O",
+    "section": "motion",
+    "legacy": "074",
+    "category": "",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "kinetic type card",
+      "3D extrusion",
+      "capsule pattern",
+      "spatial rotation",
+      "geometry"
+    ],
+    "borrow": "Use one geometric change to introduce a subject. Return to a stable flat list for the schedule.",
+    "reject": "Rotating every label delays scanning and hides text at oblique angles.",
+    "basis": "Simple marks become dimensional forms and then flat graphic matter. A limited geometry connects the transitions.",
+    "kind": "guide"
+  },
+  {
+    "code": "4476935562",
+    "app": "Wiwa",
+    "section": "motion",
+    "legacy": "192",
+    "category": "",
+    "inferred": false,
+    "family": "orient",
+    "cues": [
+      "environmental signage",
+      "spiral pattern",
+      "handdrawn glyph",
+      "print layout"
+    ],
+    "borrow": "Introduce an original landmark at a route entrance. Keep distance and direction in stationary words.",
+    "reject": "Repeated cuts between signs can obscure the next turn.",
+    "basis": "The same hand-shaped forms recur across different signs. The physical setting changes more than the identifying shape.",
+    "kind": "guide"
+  },
+  {
+    "code": "4755201841",
+    "app": "Munchie Stash",
+    "section": "motion",
+    "legacy": "198",
+    "category": "",
+    "inferred": false,
+    "family": "celebrate",
+    "cues": [
+      "color cycling glyph",
+      "wink",
+      "turntable",
+      "holographic label"
+    ],
+    "borrow": "Change a single mark beside the result. Retain the result without motion.",
+    "reject": "Never cycle colors, flash or hide the next action.",
+    "basis": "A face, shifting color and package rotation supply several attention cues at once. A single cue could carry a smaller interface.",
+    "kind": "guide"
+  },
+  {
+    "code": "4761709059",
+    "app": "UTURN",
+    "section": "motion",
+    "legacy": "189",
+    "category": "",
+    "inferred": false,
+    "family": "orient",
+    "cues": [
+      "mask reveal",
+      "sliding label",
+      "3D rotation",
+      "tracking"
+    ],
+    "borrow": "Use a fixed reference frame and a single moving highlight to distinguish a change of route.",
+    "reject": "A rotating label forces the reader to follow an object instead of reading the update.",
+    "basis": "Moving labels and a heavy rotating mark share a geometric frame. The frame separates identity from technical detail.",
+    "kind": "guide"
+  },
+  {
+    "code": "4762110677",
+    "app": "Univers",
+    "section": "motion",
+    "legacy": "072",
+    "category": "",
+    "inferred": false,
+    "family": "explain",
+    "cues": [
+      "orbital dots",
+      "radar grid",
+      "loading ring",
+      "realign"
+    ],
+    "borrow": "Reuse a simple mark to show how points group into a pattern. Provide the complete static grouping first.",
+    "reject": "Activity in a decorative field can imply fresh data without a real update.",
+    "basis": "Rearranged dots produce several different instruments. The same material connects the views without a shared page layout.",
+    "kind": "guide"
+  },
+  {
+    "code": "4806426045",
+    "app": "Universal Music Publishing Group",
+    "section": "motion",
+    "legacy": "105",
+    "category": "",
+    "inferred": false,
+    "family": "explain",
+    "cues": [
+      "typography",
+      "editorial",
+      "identity",
+      "rhythm",
+      "music",
+      "poster",
+      "reveal"
+    ],
+    "borrow": "Reserve one editorial position for change and keep the subject legible around it.",
+    "reject": "A cycling headline makes readers wait for missing information. Show essential terms at once.",
+    "basis": "The lower words and graphic change together beneath a stable upper composition.",
+    "kind": "sampled-frames"
+  },
+  {
+    "code": "4856368463",
+    "app": "TwelveLabs",
+    "section": "motion",
+    "legacy": "051",
+    "category": "",
+    "inferred": false,
+    "family": "explain",
+    "cues": [
+      "pixel sprite",
+      "kinetic text",
+      "morph",
+      "typographic reveal"
+    ],
+    "borrow": "Use a short sequence to explain one material change. Keep labeled stills available for inspection.",
+    "reject": "Looping movement competes with the adjacent text after the relationship becomes clear.",
+    "basis": "A figure assembled from pixels changes pose in a loop. The underlying grid connects the figure to the surrounding type.",
+    "kind": "guide"
+  },
+  {
+    "code": "4869709005",
+    "app": "Eventbrite",
+    "section": "motion",
+    "legacy": "064",
+    "category": "",
+    "inferred": false,
+    "family": "celebrate",
+    "cues": [
+      "line drawing",
+      "type rollout",
+      "morphing mark",
+      "pause control"
+    ],
+    "borrow": "Complete one drawn accent beside a confirmed outcome and leave the result legible at rest.",
+    "reject": "Do not make a reader wait through a flourish to learn whether an action succeeded.",
+    "basis": "Drawn characters and changing type share a rhythm. One readable resting arrangement matters more than the number of poses.",
+    "kind": "guide"
+  },
+  {
+    "code": "4890946454",
+    "app": "OpenAI",
+    "section": "motion",
+    "legacy": "054",
+    "category": "",
+    "inferred": false,
+    "family": "reveal",
+    "cues": [
+      "glyph transition",
+      "voice UI",
+      "countdown grid",
+      "type scatter"
+    ],
+    "borrow": "Use a distinct, labeled symbol for each voice mode and reserve movement for actual activity.",
+    "reject": "Scattered letters make a repeated status change unnecessarily hard to scan.",
+    "basis": "Large type and small symbols change across voice and countdown layouts. Scale separates the active signal from supporting texture.",
+    "kind": "guide"
+  }
+]

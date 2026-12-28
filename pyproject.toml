@@ -1,11 +1,9 @@
-[build-system]
-requires = ["hatchling>=1.26,<2"]
-build-backend = "hatchling.build"
-
+# Host metadata and developer extras. No Python runtime installation for Hermes.
+# The opt-in Linux wheel frontend lives in bindings/pyproject.toml.
 [project]
 name = "hardlight-ui"
-version = "0.2.0"
-description = "Stateless frontend direction, reference and navigation tools for Hermes"
+version = "0.3.0"
+description = "Native Blood interaction rehearsals with Hermes bindings for Linux x86-64"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -18,19 +16,8 @@ browser = ["playwright>=1.50,<2; sys_platform == 'linux' or sys_platform == 'dar
 [project.scripts]
 hardlight = "hardlight.cli:main"
 
-[tool.hatch.build.targets.wheel]
-packages = ["hardlight"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"data" = "hardlight/data"
-"references" = "hardlight/references"
-"skills" = "hardlight/skills"
-
-[tool.hatch.build.targets.sdist]
-include = ["/__init__.py", "/plugin.yaml", "/pyproject.toml", "/hardlight", "/data", "/references", "/skills", "/tests", "/examples", "/docs", "/.github", "/.gitignore", "/README.md", "/CHANGELOG.md", "/LICENSE", "/CONTRIBUTING.md", "/SECURITY.md"]
-
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "validation"]
 markers = ["native: opt-in real Hermes integration (set HERMES_SOURCE)", "browser: opt-in installed-browser evidence (set HARDLIGHT_BROWSER_TESTS=1)"]
 
 [tool.ruff]

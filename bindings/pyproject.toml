@@ -1,0 +1,7 @@
+[build-system]
+requires = ["wheel>=0.48,<1"]
+build-backend = "pep517"
+backend-path = ["."]
+
+# Dedicated wheel build. The source checkout remains the build context.
+# Never ask Hermes to resolve a packaging backend to call an installed plugin.

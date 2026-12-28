@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.3.0 RC 1 · Local candidate · 2026-12-28
+
+**Rehearse the interaction.** Start with the user's task, test the point where competing implementations disagree, then review observations from the actual build.
+
+### Added
+
+- `rehearse` and `review` modes on `hardlight_direction`. A short cue leads to an implementation brief or a full probe with predicted states, reusable components, scoped CSS and proposed color checks.
+- Five task lifecycles and eleven competing rules. Drafts survive interruption but not an explicit session reset. Guarded actions require separate review. A timeout never supplies a receipt.
+- 120 original notes across 24 behavior families. Search by action, app, category, section or ID. Related leads and partial matches carry their own labels. An optional private projection joins the pinned Open UI metadata, sample windows and links.
+- Source critique for repetitive composition, weak support for claims and interaction defects. Compare a rendered browser report and supplied event trace to an original brief. Unsupported paint stays unknown even when an ancestor supplies a useful estimate.
+- An optional stdio MCP transport, a native library ABI and the standalone Blood/WebAssembly Studio with original sound and vector artwork. Try changed fees, a lost reply, a canceled preview and competing policies for your own request.
+
+### Changed
+
+- Blood now owns the design engine, discovery, legacy contracts, traversal, numerical decisions, command parsing, MCP and replay. Python connects Hermes, legacy imports and Playwright. JavaScript connects the web platform. No legacy Python engine runs on failure.
+- The existing five Hermes tool IDs, v0.2 direction default, sixteen style IDs, craft topics and illustrative work remain available on the supported platform. The command handler also accepts a brief. Help and some invalid-command diagnostics differ. The new CLI uses compact JSON.
+- Source-first installation: build explicitly after a disabled source install. Build the optional wheel from `bindings/`, not the plugin root. The CLI, library, wheel, private projection and compiled Studio stay out of the catalog source pin.
+
+### Fixed during candidate testing
+
+- A misspelled legacy field no longer passes as an authorized default. The new protocol discovery response includes private cache scope and zero TTL.
+- A session-only handoff no longer promises a server acknowledgment. A status lookup no longer automatically becomes a payment. A change of fee invalidates approval. A mismatched in-flight ID triggers review.
+- Escape now cancels the rest of a held pointer gesture. The skip link preserves the current view. Studio renders a limited presentation vocabulary rather than injecting unrestricted markup.
+
+### Limits
+
+Native target: Linux x86-64 with glibc. Other operating systems no longer have a Python-only engine in this candidate. The independent Studio uses a browser with WebAssembly. English intent rules, partial accessibility evidence and bounded simulations need human review. No hosted CI, marketplace decision, public release or live upgrade accompanies this local build.
+
+See [verification](docs/verification.md), [installation and rollback](INSTALL.md) and [dependencies](THIRD-PARTY.md).
+
 ## 0.2.0 — 2026-10-23
 
 - Add layout, platform and performance references with an eleven-capability ledger of dated sources, detection, constraints and baseline fallbacks.
