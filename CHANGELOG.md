@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add macOS arm64 to the native target. The launcher resolves its own path through `argv0` on macOS and keeps `/proc/self/exe` on Linux. The Makefile selects `libhardlight.dylib` on macOS and `libhardlight.so` on Linux.
+- Build and test the native engine, Python host and wheel on macOS arm64 with Blood 0.0.25. The wheel tag `macosx_11_0_arm64` carries the matching shared library. Studio and the private Open UI projection stay Linux-only.
+
 ## 0.3.0 · 2026-12-28
 
 **Rehearse the interaction.** Start with a task, find the moment when competing designs diverge and compare the prediction with what happened on screen.
@@ -11,8 +16,8 @@
 - Upgrade both checkout steps and Python setup to GitHub Actions with native Node.js 24 support. Pin each action to an immutable commit.
 
 - Require all five intact tool declarations before registration. An empty, partial, reordered or modified schema no longer leaves Hermes advertising a command with an incomplete set of tools. MCP also checks the declaration and refuses startup on damage.
-- Identify Linux support in machine-readable metadata. The native runtime still requires x86-64 with glibc. The public source pin excludes all compiled artifacts.
-- Keep the v0.2 direct Python imports on Linux. Add regression coverage for resource restoration, links, non-regular files and repeat registration.
+- Identify Linux x86-64 and macOS arm64 support in machine-readable metadata. The public source pin excludes all compiled artifacts.
+- Keep the v0.2 direct Python imports on Linux x86-64 and macOS arm64. Add regression coverage for resource restoration, links, non-regular files and repeat registration.
 
 ### Added
 
@@ -37,7 +42,7 @@
 
 ### Limits
 
-Native target: Linux x86-64 with glibc. For the previous Python-only engine on other platforms, keep [v0.2.0](https://github.com/nosliwhtes/hardlight-ui/releases/tag/v0.2.0). The independent Studio uses a browser with WebAssembly. English intent rules, partial accessibility evidence and bounded simulations need human review. Hermes Market follows a separate review and release process.
+Native targets: Linux x86-64 with glibc and macOS arm64. Studio and the private Open UI projection stay Linux-only. For the previous Python-only engine on other platforms, keep [v0.2.0](https://github.com/nosliwhtes/hardlight-ui/releases/tag/v0.2.0). The independent Studio uses a browser with WebAssembly. English intent rules, partial accessibility evidence and bounded simulations need human review. Hermes Market follows a separate review and release process.
 
 See [verification](docs/verification.md), [installation and rollback](INSTALL.md) and [dependencies](THIRD-PARTY.md).
 

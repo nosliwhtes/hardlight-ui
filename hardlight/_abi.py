@@ -44,14 +44,34 @@ def tool_schemas(root=ROOT):
         raise RuntimeError(repair) from error
 
 
+def native_target():
+    """Name the one native target this host can run. No alternate engine runs."""
+    if sys.platform == "linux" and platform.machine() == "x86_64":
+        return "linux_x86_64"
+    if sys.platform == "darwin" and platform.machine() == "arm64":
+        return "macos_arm64"
+    return ""
+
+
+def library_name():
+    """Name the shared library that belongs to this host."""
+    if sys.platform == "linux":
+        return "libhardlight.so"
+    if sys.platform == "darwin":
+        return "libhardlight.dylib"
+    return ""
+
+
 @lru_cache(maxsize=1)
 def _load():
-    if sys.platform != "linux" or platform.machine() != "x86_64":
-        raise OSError("Hardlight requires Linux x86-64 with glibc. No alternate engine runs.")
-    binary = ROOT / "bin" / "libhardlight.so"
+    target = native_target()
+    if not target:
+        raise OSError("Hardlight requires Linux x86-64 with glibc or macOS arm64. No alternate engine runs.")
+    name = library_name()
+    binary = ROOT / "bin" / name
     if binary.parent.is_symlink() or binary.is_symlink() or not binary.is_file():
         raise OSError(
-            "Missing local bin/libhardlight.so. Use the complete Linux archive or run make native in the reviewed plugin root before enabling."
+            f"Missing local bin/{name}. Use the complete {target} archive or run make native in the reviewed plugin root before enabling."
         )
     lib = c.CDLL(str(binary))
     lib.hl_abi.argtypes = []

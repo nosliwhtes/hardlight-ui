@@ -11,7 +11,7 @@ Help people build interfaces with a point of view and a clear way through them. 
 
 ## Development
 
-Keep all behavioral decisions and state models in Blood. Keep the host interfaces thin. Do not add a Python fallback. See [installation](INSTALL.md) for Linux, native build and optional Studio prerequisites. Use a trusted checkout and a private cache outside its root. Keep your control export independent.
+Keep all behavioral decisions and state models in Blood. Keep the host interfaces thin. Do not add a Python fallback. See [installation](INSTALL.md) for Linux x86-64 and macOS arm64 native build prerequisites, plus the Linux-only Studio recipe. Use a trusted checkout and a private cache outside its root. Keep your control export independent.
 
 ```sh
 make native check studio studio-check bench-tools

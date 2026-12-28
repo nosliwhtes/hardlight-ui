@@ -73,3 +73,42 @@ jobs:
         run: |
           python -m pip install -e ./hermes-source
           HERMES_SOURCE="$PWD/hermes-source" PYTHONPATH="$PWD/hermes-source" python -m pytest tests/test_registration.py -q -m native
+  macos:
+    name: Native Blood and Python host / macOS arm64
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      BLOOD_OFFLINE: '1'
+      BLOOD_TOOLCHAIN_AUTO: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 · Node.js 24
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 · Node.js 24
+        with:
+          python-version: '3.14'
+      - name: Verify the upstream compiler before running it
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -sm)" = 'Darwin arm64'
+          mkdir "$RUNNER_TEMP/compiler" "$RUNNER_TEMP/compiler-cache"
+          cd "$RUNNER_TEMP/compiler"
+          curl -fsSL --proto '=https' --proto-redir '=https' 'https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-macos-arm64.tar.gz' -o compiler.tar.gz
+          printf '%s  %s\n' 'd480f13c805a11a829297fd5dcc9cb0cef71fbcbbacae87725dd3edaabdbe566' compiler.tar.gz | shasum -a 256 -c -
+          tar -xzf compiler.tar.gz
+          compiler="$(find . -type f -name blood -perm +111 | head -1)"
+          test -n "$compiler"
+          dirname "$(realpath "$compiler")" >> "$GITHUB_PATH"
+          echo "BLOOD_CACHE_DIR=$RUNNER_TEMP/compiler-cache" >> "$GITHUB_ENV"
+      - name: Test dependencies for this runner only
+        run: python -m pip install 'pytest>=9,<10' 'ruff>=0.11,<1' 'wheel>=0.48,<1'
+      - name: Compile, lint, replay and package
+        run: |
+          make native check test wheel PYTHON=python
+          python -m ruff check hardlight bindings validation tests __init__.py
+          python -m ruff format --check hardlight bindings validation __init__.py
+          bin/hardlight rehearse --input examples/rehearsals/temporary.json | python -c 'import json,sys;assert json.load(sys.stdin)["intent"]["flow"] == "draft"'
+          bin/hardlight review --input examples/rehearsals/rejected.json | python -c 'import json,sys;assert json.load(sys.stdin)["review"]["verdict"] == "revise"'
+          test -f dist/hardlight_ui-0.3.0-py3-none-macosx_11_0_arm64.whl

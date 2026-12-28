@@ -9,6 +9,10 @@ export BLOOD_TOOLCHAIN_AUTO := 0
 export PYTHONDONTWRITEBYTECODE := 1
 unexport BLOOD_DB
 export SOURCE_DATE_EPOCH ?= 1798416000
+UNAME_S := $(shell uname -s)
+UNAME_M := $(shell uname -m)
+LIBRARY := $(if $(filter Darwin,$(UNAME_S)),libhardlight.dylib,libhardlight.so)
+SHA256SUM ?= $(if $(filter Darwin,$(UNAME_S)),shasum -a 256,sha256sum --strict)
 SHARED := record intent scope context implementation objects plays rail review rehearse find critique
 CORE := $(wildcard engine/*.blood)
 APP := $(wildcard studio/blood/*.blood) $(addprefix engine/,$(addsuffix .blood,$(SHARED)))
@@ -17,15 +21,15 @@ all: native
 
 compiler:
 	@$(BLOOD) --version | grep -E '^blood 0\.0\.25( |$$)' || { printf 'Use Blood 0.0.25. No toolchain downloaded.\n' >&2; exit 1; }
-	@test "$$(uname -sm)" = 'Linux x86_64'
+	@case "$$(uname -sm)" in 'Linux x86_64'|'Darwin arm64') ;; *) printf 'Unsupported target: %s\n' "$$(uname -sm)" >&2; exit 1;; esac
 
-native: compiler bin/hardlight bin/libhardlight.so
+native: compiler bin/hardlight bin/$(LIBRARY)
 bin/hardlight: $(CORE) | compiler
 	@mkdir -p bin
 	cd engine && $(BLOOD) build --release -o ../bin/hardlight
-bin/libhardlight.so: $(CORE) | compiler
+bin/$(LIBRARY): $(CORE) | compiler
 	@mkdir -p bin bindings
-	cd engine && $(BLOOD) build hardlight --release --emit cdylib -o ../bin/libhardlight.so --emit-header ../bindings/hardlight.h
+	cd engine && $(BLOOD) build hardlight --release --emit cdylib -o ../bin/$(LIBRARY) --emit-header ../bindings/hardlight.h
 
 check: compiler
 	cd engine && $(BLOOD) check && $(BLOOD) lint && $(BLOOD) test --release
@@ -58,10 +62,10 @@ build/hardlight-pack: $(CORE) | compiler
 # Never stage local/ in an archive. Refuse to overwrite an existing projection.
 private-index: build/hardlight-pack
 	@test -n "$${OPEN_UI:-}" && test -d "$$OPEN_UI" && test ! -L local && test ! -e local/open-ui.hlx && test ! -L local/open-ui.hlx
-	(cd "$$OPEN_UI" && sha256sum -c --strict "$(CURDIR)/validation/open-ui.sha256")
+	(cd "$$OPEN_UI" && $(SHA256SUM) -c "$(CURDIR)/validation/open-ui.sha256")
 	@umask 077; mkdir -p local; part=$$(mktemp "local/field.XXXXXXXX"); \
 	build/hardlight-pack "$$OPEN_UI" > "$$part"; \
-	printf '%s  %s\n' 'cc8b5913eb235ac9fbcf0b3f2f3e3275beb30b6e50c0a0e10b7e5d1933344e48' "$$part" | sha256sum --strict -c -; \
+	printf '%s  %s\n' 'cc8b5913eb235ac9fbcf0b3f2f3e3275beb30b6e50c0a0e10b7e5d1933344e48' "$$part" | $(SHA256SUM) -c -; \
 	mv -n "$$part" local/open-ui.hlx; test ! -e "$$part"
 
 bench-tools: native

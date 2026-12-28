@@ -1,6 +1,6 @@
 # Install, upgrade and roll back
 
-**Hardlight UI 0.3.0 · Linux x86-64 with glibc.** Start with the standalone Studio. Nothing in this package installs itself, enables tools, downloads a model or changes a Hermes profile.
+**Hardlight UI 0.3.0 · Linux x86-64 with glibc or macOS arm64.** Start with the standalone Studio. Nothing in this package installs itself, enables tools, downloads a model or changes a Hermes profile.
 
 ## 1. Pick a starting point
 
@@ -12,9 +12,9 @@
 | Use another coding agent | Point its local stdio transport at `bin/hardlight mcp`. No Hermes account or service required. See §4. |
 | Use Python imports | Install the optional wheel into a dedicated environment. The wheel does not register a plugin. See §5. |
 
-Verify the relevant line in `SHA256SUMS` before extracting. If you downloaded all the listed files together, run `sha256sum --strict -c SHA256SUMS` from that directory. A digest checks consistency, not publisher identity. For an unfamiliar binary, prefer a build from reviewed source. Never accept unexpected executable files or skip a host warning.
+Verify the relevant line in `SHA256SUMS` before extracting. If you downloaded all the listed files together, run `sha256sum --strict -c SHA256SUMS` from that directory. On macOS use `shasum -a 256 -c SHA256SUMS`. A digest checks consistency, not publisher identity. For an unfamiliar binary, prefer a build from reviewed source. Never accept unexpected executable files or skip a host warning.
 
-The standalone text skill supports cross-platform reading. The native plugin targets Linux x86-64 with glibc. The Python wheel, MCP, plugin, CLI and skill now report `0.3.0`. Check for `channel: stable` in the CLI, then verify the full commit and download digest. The earlier candidates shared the numeric plugin version.
+The standalone text skill supports cross-platform reading. The native plugin targets Linux x86-64 with glibc or macOS arm64. The Python wheel, MCP, plugin, CLI and skill now report `0.3.0`. Check for `channel: stable` in the CLI, then verify the full commit and download digest. The earlier candidates shared the numeric plugin version.
 
 From the extracted Linux archive:
 
@@ -37,7 +37,7 @@ git clone --branch v0.3.0 --single-branch https://github.com/nosliwhtes/hardligh
 git -C reviewed rev-parse HEAD
 ```
 
-Requirements: Linux x86-64 with glibc, Clang and a working native linker, GNU Make/Bash, Git and [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25). Verify the compiler version. No automatic toolchain installation. Keep `BLOOD_DB` unset. Choose a private cache **outside the checkout**. If an enclosing Git repository would absorb a loose extraction, use the standalone checkout instead.
+Requirements: Linux x86-64 with glibc or macOS arm64, Clang and a working native linker, GNU Make/Bash, Git and [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25). The macOS compiler archive carries SHA-256 `d480f13c805a11a829297fd5dcc9cb0cef71fbcbbacae87725dd3edaabdbe566`. Verify the compiler version. No automatic toolchain installation. Keep `BLOOD_DB` unset. Choose a private cache **outside the checkout**. If an enclosing Git repository would absorb a loose extraction, use the standalone checkout instead.
 
 ```sh
 cd reviewed
@@ -50,7 +50,20 @@ make native check
 bin/hardlight --version
 ```
 
-Only Studio needs `wasm-ld`. If the linker does not sit on your path, set `BLOOD_WASM_LD` to its verified absolute executable. An installed Rust toolchain may provide it under `lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld/wasm-ld`.
+On macOS arm64, use the macOS compiler archive and the same offline build. The Makefile selects `libhardlight.dylib` and rejects other architectures.
+
+```sh
+cd reviewed
+unset BLOOD_DB
+export BLOOD_OFFLINE=1 BLOOD_TOOLCHAIN_AUTO=0
+export BLOOD_CACHE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/hardlight-build.XXXXXXXX")"
+export BLOOD_CACHE_DIR="$(realpath "$BLOOD_CACHE_DIR")"
+blood --version
+make native check test wheel PYTHON=/opt/homebrew/bin/python3
+bin/hardlight --version
+```
+
+Only Studio needs `wasm-ld`. If the linker does not sit on your path, set `BLOOD_WASM_LD` to its verified absolute executable. An installed Rust toolchain may provide it under `lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld/wasm-ld` on Linux. Studio builds stay Linux-only in this release.
 
 ```sh
 make studio studio-check
