@@ -1,0 +1,377 @@
+// Retrieval runs locally. URLs derive exclusively from the pinned revision and
+// validated identifiers. A catalog candidate never becomes a frame observation.
+namespace hardlight
+
+@derive(std.Json)
+pub struct Card {
+    code: str, app: str, section: str, legacy: str, category: str, inferred: bool,
+    family: str, cues: Vec<str>, borrow: str, reject: str, basis: str, kind: str
+}
+@derive(std.Json)
+pub struct Hit {
+    code: str, app: str, section: str, legacy: str, inferred: bool, category: str,
+    kind: str, basis: str, match_reason: str, adapt: str, reject: str, source: str,
+    @std.Json(omit_empty) catalog_title: str = "",
+    @std.Json(omit_empty) review_window: str,
+    @std.Json(omit_empty) related: Vec<str>,
+    @std.Json(omit_empty) app_guide: str,
+    @std.Json(omit_empty) publisher_hypothesis: str
+}
+priv struct Rank { score: u64, hit: Hit }
+
+pub fn get_cards(data: str) -> Vec<Card> {
+    let cards = try { std.json.decode<Vec<Card>>(data)? } catch { std.json.Bad{..} => return [] }
+    if cards.len()!=120 { return [] }
+    let seen = Set.new<str>()
+    let aliases_seen=Set.new<str>()
+    for c in cards {
+        let key="${c.section}/${c.legacy}"
+        if !valid_alias(key) || !aliases_seen.insert(key.clone()) || c.family.trim().is_empty() {return []}
+        if !code_ok(c.code) || !seen.insert(c.code.clone()) || !in_set(c.section,"shots|appsites|motion|apps") || !in_set(c.kind,"guide|sampled-frames") || c.app.trim().is_empty() || c.cues.is_empty() || c.cues.len() > 12 || c.reject.is_empty() || c.borrow.is_empty() || c.basis.is_empty() || c.basis.len()>700 || c.reject.len()>700 || c.borrow.len()>700 { return [] }
+    }
+    cards
+}
+
+priv fn address(code: str) -> str { "https://github.com/21ar/open-ui/blob/$REV/guides/references/$code/DESIGN.md" }
+
+priv fn note_hit(card: Card, basis: str) -> Hit {
+    Hit {code:card.code.clone(), app:card.app.clone(), section:card.section.clone(), legacy:card.legacy.clone(), inferred:card.inferred,
+        category:card.category.clone(), kind:card.kind.clone(), basis:card.basis.clone(), match_reason:basis.clone(),
+        adapt:card.borrow.clone(), reject:card.reject.clone(), source:address(card.code), review_window:"", related:[], app_guide:"", publisher_hypothesis:""}
+}
+
+priv fn words(s: str, max: u64) -> Vec<str> {
+    let out = Vec.new<str>()
+    for t in fold(s).split(" ") {
+        if t.len()<2 || t.len()>56 || out.contains(t) || in_set(t,"the|this|that|these|which|where|how|why|to|or|in|can|could|with|about|without|what|are|on|off|you|it|me|my|your|our|us|we|for|help|make|build|design|interface|users|people|of|at|do|and|but|so|all|want|let|when|app|theyll|like|by|from|an|them|need|please|show|given|feel|ui|interaction|animation|page|screens") { continue }
+        out.push(t.clone())
+        if out.len()>=max { break }
+    }
+    out
+}
+
+priv fn aliases(word: str) -> str {
+    match word {
+        "select"|"choose"|"options"|"choice"|"pick"|"selector" => "picker|carousel|option|toggle",
+        "slide"|"slides"|"fling"|"flick"|"slideable"|"sliding" => "swipe|slide|drag",
+        "reorder"|"move"|"rearrange"|"sortable" => "rearrange|drag|sorting|reordering",
+        "scrub"|"scrubbing"|"seek"|"scrubber" => "seek|scrub|playhead|ruler",
+        "zoom"|"magnify"=>"pinch|zoom|magnifier",
+        "listen"|"listening"|"sounds"|"sound"|"track"|"audio" => "waveform|player|music|audio|podcast",
+        "quiet"|"minimal"|"minimalist" => "minimalist|fade|simple",
+        "disclose"|"details"|"expand"|"open" => "expand|reveal|sheet",
+        "review"|"verify"|"confirmation" => "confirm|checkmark|confirmation",
+        "danger"|"erase"|"delete"|"remove" => "delete|remove|confirm",
+        "failed"|"retry"|"problem"|"failure" => "error|empty|offline",
+        "sending"|"pay"|"receipt"|"money" => "payment|fee|transfer|transactions",
+        "search"|"find"|"discover"|"lookup" => "search|input|filter",
+        "tabs"|"navigation"|"navigate"|"destinations" => "menu|tabs|navigation",
+        "celebrate"|"celebration"|"reward" => "reward|confetti|success|streak",
+        "charts"|"chart"|"plot"|"monitor" => "graph|stats|chart|scrub",
+        "type"|"typeface"|"typographic" => "typography|serif|typeface|text",
+        "location"|"routes"|"route" => "map|pan|zoom",
+        "waiting"|"loading"|"upload" => "progress|loading|spinner",
+        "bouncy"|"elastic"|"spring" => "bounce|spring|wiggle",
+        "login"|"authenticate"|"unlock" => "login|authentication|face id|verification",
+        "stack"|"cards" => "card|deck|stack",
+        "dismiss"|"close" => "hide|dismiss|shrink",
+        _ => ""
+    }.clone()
+}
+
+priv fn prefer(mut ranks: Vec<Rank>, move rank: Rank, k: u64) {
+    if ranks.len() == k && ranks[k-1].score > rank.score { return }
+    ranks.push(move rank)
+    ranks.sort_by { a,b => if a.score==b.score { a.hit.code.cmp(b.hit.code) } else { b.score.cmp(a.score) } }
+    if ranks.len()>k { ranks.truncate(k) }
+}
+
+priv fn relation_terms(v: str) -> Vec<str> {
+    let codes = Vec.new<str>()
+    for id in v.split(",") { if code_ok(id) && !codes.contains(id) && codes.len()<10 { codes.push(id.clone()) } }
+    codes
+}
+
+priv fn attach(mut hit: Hit, row: str) {
+    let v = row.split("\t")
+    if v.len()!=12 { return }
+    hit.catalog_title=v[11].clone()
+    if !v[7].is_empty() { hit.review_window = "${v[7]} · largest sampled difference, not an easing measurement" }
+    hit.related = relation_terms(v[8])
+    if slug_ok(v[9]) { hit.app_guide = "https://github.com/21ar/open-ui/blob/$REV/guides/apps/${v[9]}/DESIGN.md" }
+    if !v[10].is_empty() { hit.publisher_hypothesis = "${compact(v[10],144)} · publisher label, not user research" }
+}
+
+priv fn row_hit(row: str, cards: Vec<Card>, why: str) -> Hit {
+    let v = row.split("\t")
+    let hit = Hit { code:v[0].clone(), section:v[1].clone(), legacy:v[2].clone(), app:v[3].clone(), category:v[4].clone(), inferred:v[5]=="true",
+        kind: "metadata", basis: if v[1]=="apps" { "Application record; no recording." } else { "Catalog match only. Inspect the linked guide and frames before making visual claims." },
+        match_reason:why.clone(), adapt:"Identify one persistent anchor and the commit point before borrowing the behavior.",
+        reject:"Do not infer timing, accessibility or permission to copy assets from tags.", source:address(v[0]), review_window:"", related:[], app_guide:"", publisher_hypothesis:"" }
+    for card in cards { if card.code == v[0] { hit = note_hit(card,why); break } }
+    attach(mut hit,row)
+    hit
+}
+
+priv fn matches(source: str, query: Vec<str>, mut labels: Vec<str>) -> u64 {
+    let score: u64 = 0
+    for term in query {
+        if contains_word(source,term) { score += 12; labels.push(term.clone()) }
+        else {
+            let related = aliases(term)
+            if !related.is_empty() && any(source,related) { score += 3; labels.push("~$term") }
+        }
+    }
+    score
+}
+
+pub fn references(p: Intent, plan: Play, cards: Vec<Card>, hlx: str, limit: u64) -> Vec<Hit> {
+    let out = Vec.new<Hit>()
+    if p.scene == "clarify" { return out }
+    let ranked = Vec.new<Rank>()
+    let request = words(p.terms,20)
+    let signatures = words(plan.signatures,12)
+    let neighbors = plan.families.split("|")
+    let anchors = plan.refs.split("|")
+    for card in cards {
+        let terms = fold("${card.app} ${std.text.join(card.cues," ")}")
+        let direct = Vec.new<str>()
+        let inferred = Vec.new<str>()
+        let direct_score = matches(terms,request,mut direct)
+        let seed_score = matches(terms,signatures,mut inferred)
+        let mut_score: u64 = 0
+        for i in 0..neighbors.len() { if card.family==neighbors[i] { mut_score = 28-i*5 } }
+        if card.family == p.scene { mut_score += 8 }
+        let lane = mut_score>0
+        for i in 0..anchors.len() {
+            if card.code==anchors[i] { mut_score += 155 - i*40 }
+        }
+        if !lane && direct_score<12 && mut_score==0 { continue }
+        if p.high && !lane && mut_score==0 { continue }
+        mut_score += direct_score*2 + seed_score
+        if contains_word(p.terms,fold(card.app).trim()) { mut_score += 100 }
+        if card.kind=="sampled-frames" { mut_score += 6 }
+        if (p.surface=="marketing" || p.surface=="portfolio") && card.section!="shots" { mut_score += 12 }
+        if p.narrow && card.section=="shots" { mut_score += 5 }
+        if card.inferred && mut_score > 4 { mut_score -= 4 }
+        let reason = if !direct.is_empty() { "Brief: ${std.text.join(direct,", ")}" }
+            else if !inferred.is_empty() { "${p.scene} → ${std.text.join(inferred,", ")}" }
+            else { "${p.scene} → ${card.family} · ${card.cues[0]}" }
+        prefer(mut ranked,Rank {score:mut_score,hit:note_hit(card,reason)},16)
+    }
+    let products = Set.new<str>()
+    for r in ranked {
+        if out.len()>=limit { break }
+        if !products.insert(r.hit.app.clone()) { continue }
+        let hit = r.hit.clone()
+        if !hlx.is_empty() {
+            let needle = "\n${hit.code}\t"
+            let start = try { hlx.find(needle)? + 1 } catch { std.NotFound{} => 0 }
+            if start>0 {
+                let end = try { hlx.find_from("\n",start)? } catch { std.NotFound{} => hlx.len() }
+                if end>start { attach(mut hit,hlx[start..end].clone()) }
+            }
+        }
+        out.push(move hit)
+    }
+    out
+}
+
+priv struct Lead { code:str,app:str,score:u64,matched:Vec<str>,missing:Vec<str> }
+
+// Never relax product, category or identifier. A partial hit must explain
+// what it lacks and it must not inflate the complete match count.
+priv fn nearby(mut near:Vec<Lead>, terms:Vec<str>, labels:Vec<str>, code:str, app:str, points:u64) {
+    if terms.len()<2 || labels.len()*2<terms.len() || labels.is_empty() {return}
+    let score=labels.len()*512+points
+    if near.len()>=2 && score<near[1].score {return}
+    let missing=Vec.new<str>()
+    for k in terms {if !labels.contains(k) && !labels.contains("~$k") {missing.push(k.clone())}}
+    near.push(Lead {code:code.clone(),app:app.clone(),score,matched:labels.clone(),missing})
+    near.sort_by {a,b=> if a.score==b.score {a.code.cmp(b.code)} else {b.score.cmp(a.score)}}
+    if near.len()>2 {near.truncate(2)}
+}
+
+pub fn discover(a: std.json.Value, cards: Vec<Card>, hlx: str) -> str {
+    if has(a,"topic") && txt(a,"topic","")!="index" {return err("Use a craft topic or discovery filters, not both")}
+    let unknown = wrong_key(a,"query|section|code|app|category|limit|related_to|topic")
+    if !unknown.is_empty() { return err("Unknown discovery field: $unknown") }
+    for k in ["query","section","code","app","category","related_to"] {
+        if has(a,k) && (txt(a,k,"").trim().is_empty() || txt(a,k,"").len()>512) { return err("$k must be a nonblank string of at most 512 bytes") }
+    }
+    let q = txt(a,"query","")
+    let app = fold(txt(a,"app",""))
+    let section = txt(a,"section","")
+    let category = fold(txt(a,"category",""))
+    let code = txt(a,"code","")
+    let from_code = txt(a,"related_to","")
+    let limit = if has(a,"limit") { num(a,"limit",0) } else { 3 }
+    if limit<1 || limit>8 { return err("limit must be an integer in 1..8") }
+    if !section.is_empty() && !in_set(section,"shots|appsites|motion|apps") { return err("section must be shots, appsites, motion or apps") }
+    if !code.is_empty() && !code_ok(code) && !valid_alias(code) { return err("Use an exact ten-digit string or section/legacy ID; retain leading zeros") }
+    if !from_code.is_empty() && !code_ok(from_code) { return err("related_to needs one ten-digit code") }
+    if !from_code.is_empty() && !code.is_empty() {return err("Choose one exact code or related references, not both")}
+    if (has(a,"app") && app==" ") || (has(a,"category") && category==" ") { return err("Search filters need a name") }
+    let terms = words(q,17)
+    if terms.len()>16 {return err("Use at most 16 meaningful search terms") }
+    if !q.is_empty() && terms.is_empty() {return err("No searchable terms; try a named gesture, object or code")}
+    if terms.is_empty() && app==" " && category==" " && code.is_empty() && from_code.is_empty() && section.is_empty() { return err("Provide an action, product, section or code") }
+    let ranked = Vec.new<Rank>()
+    let near=Vec.new<Lead>()
+    let related = Vec.new<str>()
+    let total: u64 = 0
+    if !hlx.is_empty() {
+        let rows = hlx.split("\n")
+        if !from_code.is_empty() {
+            for row in rows {
+                if row.starts_with(from_code) {
+                    let cols = row.split("\t")
+                    if cols.len()==12 { related = relation_terms(cols[8]) }
+                    break
+                }
+            }
+        }
+        for row in rows {
+            let v = row.split("\t")
+            if v.len()!=12 { continue }
+            if !code.is_empty() && code!=v[0] && code!="${v[1]}/${v[2]}" { continue }
+            if !section.is_empty() && section!=v[1] { continue }
+            if !from_code.is_empty() && !related.contains(v[0]) { continue }
+            if app!=" " && app!=fold(v[3]) { continue }
+            if category!=" " && category!=fold(v[4]) { continue }
+            let labels = Vec.new<str>()
+            let score = matches(v[6],terms,mut labels)
+            if !terms.is_empty() && labels.len()!=terms.len() {
+                if total==0 {nearby(mut near,terms,labels,v[0],v[3],score)}
+                continue
+            }
+            if !terms.is_empty() {
+                let title=fold(v[11])
+                for t in terms { if contains_word(title,t) {score+=5} }
+                for c in cards { if c.code==v[0] {score+=if c.kind=="sampled-frames" {7} else {2};break} }
+            }
+            if ranked.len()==limit && score < ranked[limit-1].score { total += 1; continue }
+            let why = lookup_reason(labels,code,from_code)
+            prefer(mut ranked,Rank {score,hit:row_hit(row,cards,why)},limit)
+            total+=1
+        }
+    } else {
+        let parent_family=""
+        let parent_terms=Vec.new<str>()
+        if !from_code.is_empty() {
+            for card in cards {
+                if card.code==from_code {parent_family=card.family.clone();parent_terms=words(std.text.join(card.cues," "),16);break}
+            }
+        }
+        for card in cards {
+            if !from_code.is_empty() && (parent_family.is_empty() || card.code==from_code) {continue}
+            if !code.is_empty() && card.code!=code && "${card.section}/${card.legacy}"!=code { continue }
+            if !section.is_empty() && section!=card.section { continue }
+            if app!=" " && app!=fold(card.app) { continue }
+            if category!=" " && category!=fold(card.category) { continue }
+            let labels = Vec.new<str>()
+            let terms_here=fold("${card.app} ${card.family} ${card.category} ${std.text.join(card.cues," ")}")
+            let score = matches(terms_here,terms,mut labels)
+            let relation=""
+            if !from_code.is_empty() {
+                let same=Vec.new<str>()
+                for term in parent_terms {if contains_word(terms_here,term) {same.push(term.clone())}}
+                let lane=parent_family==card.family
+                if !lane && same.len()<2 {continue}
+                if lane {score+=30}
+                score+=same.len()*10
+                relation=if lane {"Shared design task: $parent_family"} else {"Shared cues: ${std.text.join(same,", ")}"}
+            }
+            if !terms.is_empty() && labels.len()!=terms.len() {
+                if total==0 {nearby(mut near,terms,labels,card.code,card.app,score)}
+                continue
+            }
+            let why=if relation.is_empty() {lookup_reason(labels,code,from_code)} else {relation}
+            prefer(mut ranked,Rank {score,hit:note_hit(card,why)},limit)
+            total+=1
+        }
+    }
+    let w = std.json.Writer.new()
+    w.begin_object(); w.field_bool("ok",true); w.field("revision", REV)
+    w.field("scope",if hlx.is_empty() { "curated" } else { "private" })
+    w.field("indexed", if hlx.is_empty() { cards.len() } else { 2978 })
+    w.field("matched",total)
+    if total==0 && !near.is_empty() {
+        w.key("near");w.begin_array()
+        for i in 0..std.num.min(limit,near.len()) {
+            let row=near[i]
+            w.begin_object();w.field("code",row.code);w.field("app",row.app);w.field("matched_terms",row.matched);w.field("missing",row.missing);w.end_object()
+        }
+        w.end_array();w.field("recovery","No complete match. Near lists partial leads, never results. Inspect a code or retry without the named missing terms.")
+    }
+    if !from_code.is_empty() {w.field("relationship",if hlx.is_empty() {"Hardlight comparison by task or overlapping cues, not publisher links."} else {"Publisher links in the pinned metadata, not a claim of similarity."})}
+    w.field("meaning", "All terms required. ~ marks a related term. Ties use ascending code. No match does not prove absence outside this scope.")
+    w.key("results"); w.begin_array()
+    for v in ranked { w.value(v.hit) }
+    w.end_array(); w.end_object(); std.json.Writer.finish(move w)
+}
+
+priv fn valid_alias(s: str) -> bool {
+    let fields = s.split("/")
+    if fields.len()!=2 || !in_set(fields[0],"shots|apps|appsites|motion") { return false }
+    let n: u64 = if fields[0]=="apps" { 9 } else if fields[0]=="shots" { 4 } else { 3 }
+    if fields[1].len()!=n && !(fields[0]=="motion" && fields[1].len()==2) { return false }
+    for c in fields[1].chars() {
+        if c>=48 && c<=57 { continue }
+        if fields[0]!="apps" || !((c>=65 && c<=90) || (c>=97 && c<=122) || c==95 || c==45) { return false }
+    }
+    true
+}
+
+priv fn lookup_reason(labels: Vec<str>, code: str, related: str) -> str {
+    if !code.is_empty() { return "Exact identifier" }
+    if !related.is_empty() { return "Linked from $related in the source index" }
+    if labels.is_empty() { return "Exact catalog filter" }
+    std.text.join(labels,", ")
+}
+
+test "legacy IDs preserve section and leading zeros" {
+    assert(valid_alias("shots/0448") && valid_alias("appsites/043"))
+    assert(!valid_alias("shots/448") && !valid_alias("../0448"))
+    assert(!code_ok("123456789\n"))
+
+}
+// One research lead from the full local graph can challenge the authored
+// examples. A metadata hit never substitutes for a studied intervention.
+pub fn adjacent(p:Intent, pl:Play, refs:Vec<Hit>, cards:Vec<Card>, hlx:str) -> Option<Hit> {
+    if hlx.is_empty() || refs.is_empty() {return .None}
+    let direct=words(p.terms,14)
+    let premise=words(pl.signatures,8)
+    let neighbors=Set.new<str>()
+    let exclude=Set.new<str>()
+    let apps=Set.new<str>()
+    for anchor in refs {
+        let _=apps.insert(anchor.app.clone())
+        let _=exclude.insert(anchor.code.clone())
+        for id in anchor.related {let _=neighbors.insert(id.clone())}
+    }
+    let best:u64=0
+    let line=""
+    let why=""
+    for row in hlx.split("\n") {
+        let cols=row.split("\t")
+        if cols.len()!=12 || cols[1]=="apps" || exclude.contains(cols[0]) || apps.contains(cols[3]) {continue}
+        let connected=neighbors.contains(cols[0])
+        let exact=Vec.new<str>()
+        let signals=Vec.new<str>()
+        for term in direct { if contains_word(cols[6],term) {exact.push(term.clone())} }
+        for term in premise { if contains_word(cols[6],term) {signals.push(term.clone())} }
+        if signals.len()==0 || (exact.is_empty() && !connected) || (p.high && !connected && exact.len()<2) {continue}
+        let score=exact.len()*7 + signals.len()*3
+        if connected {score+=8}
+        if p.narrow && cols[1]=="shots" {score+=2}
+        if p.still && contains_word(cols[6],"small change") {score+=2}
+        if score<=best {continue}
+        best=score;line=row.clone()
+        let direct_reason=if exact.is_empty() {""} else {"brief: ${std.text.join(exact,", ")}; "}
+        let link=if connected {"Source neighbor; "} else {"Catalog lead; "}
+        why="$link$direct_reason${p.scene}: ${std.text.join(signals,", ")}"
+    }
+    if line.is_empty() {return .None}
+    .Some(row_hit(line,cards,why))
+}

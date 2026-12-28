@@ -1,0 +1,4 @@
+Package {
+ name: "hardlight"
+ ffi: Ffi { symbols: ["hl_sound","hl_wave","hl_mix","hl_transfer","hl_plan","hl_show","hl_replay"] }
+}

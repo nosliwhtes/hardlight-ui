@@ -1,0 +1,46 @@
+// Shared constraints for legacy, rehearsal, review and the browser build.
+namespace hardlight.direction
+priv const FIELDS:str="audience|tasks|content|assets|identity|browsers|constraints"
+
+pub fn context_prompt_for(key: str) -> str {
+    if key == "audience" {
+        "Name the people and situation the interface serves."
+    } else if key == "tasks" {
+        "List concrete jobs and observable successful results."
+    } else if key == "content" {
+        "Identify actual content, objects and missing product facts."
+    } else if key == "assets" {
+        "Inventory available assets, rights and fallbacks."
+    } else if key == "identity" {
+        "Record incumbent tokens, navigation and behaviors to retain."
+    } else if key == "browsers" {
+        "State the browser/device target and fallback expectations."
+    } else {
+        "Record performance, accessibility, delivery and operational constraints."
+    }
+}
+
+pub fn context_error(context:std.json.Value) -> str {
+    if context.is_null() { return "" }
+    if !context.is_object() { return "context must be an object with allowlisted fields" }
+    if !hardlight.wrong_key(context,FIELDS).is_empty() { return "context contains unknown fields; choose: audience, tasks, content, assets, identity, browsers, constraints" }
+    let total:u64=0
+    if context is .Object { keys,values } {
+        for i in 0..keys.len() {
+            let k=keys.get(i)
+            let value=values.get(i)
+            let scalar=hardlight.in_set(k,"audience|identity|browsers")
+            if !scalar && (!value.is_array() || value.len()<1 || value.len()>12) { return "context.$k must be an array of 1..12 nonblank strings" }
+            let limit:u64=if scalar {2000} else {1000}
+            let n:u64=if scalar {1} else {value.len()}
+            for j in 0..n {
+                let v=if scalar {value.as_str() ?? ""} else {hardlight.part(value,j).as_str() ?? ""}
+                let count=std.text.char_count(v)
+                if hardlight.blank(v) || count>limit { return "context.$k values must be nonblank strings of at most $limit characters" }
+                total+=count
+            }
+            if total>16000 {return "context text must not exceed 16000 characters in total"}
+        }
+    }
+    ""
+}

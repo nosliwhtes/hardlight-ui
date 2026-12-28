@@ -1,0 +1,11 @@
+{
+  "brief": "Make drag sorting easier in a queue",
+  "authority": "extension",
+  "context": {
+    "constraints": [
+      "No animation",
+      "Touch and keyboard"
+    ],
+    "identity": "Keep the QueueRow and --ink tokens"
+  }
+}

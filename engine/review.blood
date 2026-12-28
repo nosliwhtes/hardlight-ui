@@ -1,0 +1,197 @@
+// Traces describe separate observations, not design assertions. Missing checks
+// remain unverified. Evidence counts never roll up to a numerical taste score.
+namespace hardlight
+
+@derive(std.Json)
+pub struct Finding { check: str, observed: str, change: str }
+@derive(std.Json)
+pub struct Review {
+    verdict: str, matched: Vec<str>, unverified: Vec<str>, blockers: Vec<Finding>,
+    expected: Vec<State>, first_difference: Option<u64>, scope: str
+}
+
+priv fn defect(mut r: Review, name: str, seen: str, repair: str) {
+    r.blockers.push(Finding { check: name.clone(), observed: compact(seen, 160), change: repair.clone() })
+}
+
+priv fn inspect_bool(mut r: Review, e: std.json.Value, key: str, remedy: str) {
+    if !has(e, key) { r.unverified.push(key.clone()); return }
+    if flag(e,key) { r.matched.push(key.clone()) } else { defect(mut r,key,"reported false",remedy) }
+}
+
+pub fn evidence_error(e: std.json.Value) -> str {
+    if !e.is_object() { return "evidence must be an object; omit checks you did not run" }
+    let bools = "keyboard|focus_visible|button_alternative|reduced_equivalent|intent_visible|status_named|anchor_stable|tokens_preserved|proof_sourced|stores_after_reload|auto_audio|can_cancel|offline_recovery|receipt_verified|duplicate_guard|draft_retained|reflow|focus_returned|motion_blocks_input"
+    let numbers = "target_px|overflow_px|reduced_travel_px|motion_ms|text_ratio|ui_ratio"
+    let bad = wrong_key(e,"$bools|$numbers|trace|source")
+    if !bad.is_empty() { return "Unknown evidence field: $bad" }
+    for k in bools.split("|") { if has(e,k) && !arg(e,k).is_bool() { return "evidence.$k must be boolean" } }
+    for k in numbers.split("|") {
+        if has(e,k) {
+            let v = arg(e,k).as_f64() ?? -1.0
+            if v < 0.0 || v > 1000000.0 || (k.ends_with("ratio") && (v < 1.0 || v > 21.0)) { return "evidence.$k outside supported range" }
+        }
+    }
+    if has(e,"source") && (!arg(e,"source").is_str() || txt(e,"source","").len() > 131072) { return "source must be a UTF-8 snippet of at most 128 KiB" }
+    if !has(e,"trace") { return "" }
+    let trace = arg(e, "trace")
+    if !trace.is_array() || trace.len() == 0 || trace.len() > 64 { return "trace requires 1..64 event objects" }
+    for i in 0..trace.len() {
+        let o = part(trace,i)
+        if !o.is_object() || !wrong_key(o,"event|state|requests|kept|shown|focus|receipt|at_ms|request_id").is_empty() || !in_set(txt(o,"event",""),EVENTS) { return "trace[$i] has unsupported event or fields; use $EVENTS" }
+        if !in_set(txt(o,"state",""),"ready|preview|draft|review|pending|unknown|checking|success|error|kept|loading|empty|detail") { return "trace[$i] requires a known observed state" }
+        for k in ["kept", "shown", "focus", "request_id"] {
+            if has(o,k) && (txt(o,k,"").trim().is_empty() || txt(o,k,"").len()>160) { return "trace[$i].$k must be a short string" }
+        }
+        if has(o,"receipt") && !arg(o,"receipt").is_bool() { return "trace[$i].receipt must be boolean" }
+        for k in ["requests", "at_ms"] { if has(o,k) && arg(o,k).as_u64().is_none() { return "trace[$i].$k must be a nonnegative integer" } }
+    }
+    ""
+}
+
+priv fn audit_trace(mut r: Review, t: std.json.Value, flow: str, proposal: Play) {
+    let state = State {}
+    let last: u64 = 0
+    let pending_id = ""
+    let saw_attempt = false
+    let confirmed_id = false
+    let canceled = false
+    let reviewed = false
+    let interrupted = false
+    let complete = false
+    let saw_count = false
+    let saw_return = false
+    let saw_reset=false
+    let saw_resume=false
+    for i in 0..t.len() {
+        let snap = part(t,i)
+        let step = txt(snap,"event","")
+        let before = r.blockers.len()
+        let old = state.clone()
+        state = advance(old, flow, step, "none")
+        if flow=="draft" && step=="reload" && old.shown=="candidate" && has(snap,"shown") {saw_reset=true}
+        if flow=="draft" && step=="interrupt" && old.stage=="draft" && has(snap,"shown") {saw_resume=true}
+        let seen = txt(snap,"state","")
+        let label = "trace[$i] · $step"
+        if state.stage != seen {
+            let message="$seen; expected ${state.stage}"
+            if old.pending && seen=="success" && step!="ack" {defect(mut r,label,message,reason_for("timed-success"))}
+            else if old.pending && in_set(step,"retry|repeat|commit") {defect(mut r,label,message,reason_for("blind-retry"))}
+            else if in_set(step,"interrupt|cancel|back") {defect(mut r,label,message,proposal.cancel)}
+            else {defect(mut r,label,message,proposal.commit)}
+        }
+        for k in ["kept", "shown", "focus"] {
+            if has(snap,k) {
+                let need = if k == "kept" { state.kept.clone() } else if k == "shown" { state.shown.clone() } else { state.focus.clone() }
+                let value = txt(snap,k,"")
+                if value != need {
+                    if k=="focus" {defect(mut r,"$label.$k","$value; expected $need",proposal.keyboard)}
+                    else if flow=="draft" && step=="reload" {defect(mut r,"$label.$k","$value; expected $need",reason_for("persist-draft"))}
+                    else {defect(mut r,"$label.$k","$value; expected $need",proposal.cancel)}
+                }
+            }
+        }
+        if has(snap,"requests") {
+            let requests = num(snap,"requests",0)
+            if requests != state.requests { defect(mut r,"$label.requests","$requests; expected ${state.requests}", "Issue one request per authorized commit. Resolve an uncertain result with that same key.") }
+            if old.pending && in_set(step, "repeat|retry|commit") { saw_count = true }
+        }
+        if has(snap,"receipt") && flag(snap,"receipt") != state.receipt { defect(mut r,"$label.receipt","Receipt mismatch", reason_for("timed-success")) }
+        if has(snap,"at_ms") {
+            let t0 = num(snap,"at_ms",0)
+            if t0 < last { defect(mut r,"$label.at_ms", "Observed clock moved backward", "Use monotonically ordered samples from one run.") }
+            last = t0
+        }
+        if old.requests != state.requests { pending_id = txt(snap,"request_id",""); saw_attempt = true }
+        if old.pending && has(snap,"request_id") && !pending_id.is_empty() && !in_set(step,"ack|decline|fail|stale") && txt(snap,"request_id","")!=pending_id {
+            defect(mut r,"$label.request_id","The active attempt changed while waiting.","Keep the original request ID through the status check. Do not silently start another attempt.")
+        }
+        if in_set(step,"ack|decline|fail") && old.pending {
+            let id = txt(snap,"request_id","")
+            if !pending_id.is_empty() && !id.is_empty() {
+                if id != pending_id { defect(mut r,"$label.request_id","Result belongs to another attempt","Ignore the stale response; reconcile the exact key.") }
+                else if step == "ack" { confirmed_id = true }
+            }
+        }
+        if old.pending && in_set(step,"timeout|interrupt") { interrupted = true }
+        if state.stage == "review" { reviewed = true }
+        if old.stage == "detail" && step == "back" { saw_return = true }
+        if in_set(old.stage,"preview|review|draft") && in_set(step,"cancel|interrupt") && !old.pending && has(snap,"kept") { canceled = true }
+        if in_set(state.stage,"kept|success|detail") { complete = true }
+        if before == r.blockers.len() { r.matched.push(label.clone()) }
+        else if r.first_difference.is_none() { r.first_difference = .Some(i) }
+        r.expected.push(state.clone())
+    }
+    if !complete { r.unverified.push("completion path") }
+    if flow == "guarded" && !reviewed { r.unverified.push("separate review") }
+    if flow == "guarded" || flow == "request" {
+        if !saw_attempt || !confirmed_id { r.unverified.push("matched request and acknowledgment IDs") }
+        if !saw_count { r.unverified.push("repeat or retry request count") }
+        if !interrupted { r.unverified.push("interrupted request") }
+    }
+    if flow=="draft" && !saw_reset {r.unverified.push("clear retained text on reload")}
+    if flow=="draft" && !saw_resume {r.unverified.push("retain draft on interruption")}
+    if flow == "route" && !saw_return { r.unverified.push("Back path") }
+    if flow == "local" && !canceled { r.unverified.push("canceled preview with kept value") }
+}
+
+pub fn review(p: Intent, pl: Play, e: std.json.Value, budget: u64) -> Review {
+    let r = Review { verdict:"unverified", matched:[], unverified:[], blockers:[], expected:[], first_difference:.None,
+        scope: "Caller-supplied observations against the declared model. No independent browser, identity or conformance proof." }
+    if has(e,"trace") { audit_trace(mut r, arg(e,"trace"), lifecycle(p),pl) } else { r.unverified.push("trace") }
+    inspect_bool(mut r,e,"intent_visible",pl.form)
+    inspect_bool(mut r,e,"keyboard",pl.keyboard)
+    inspect_bool(mut r,e,"button_alternative","Give gestures a visible button or direct alternative, not a hidden shortcut.")
+    inspect_bool(mut r,e,"focus_visible","Give every action a visible, unobscured focus indicator.")
+    inspect_bool(mut r,e,"focus_returned",pl.cancel)
+    inspect_bool(mut r,e,"status_named","Expose one concise result in text and announce it once.")
+    inspect_bool(mut r,e,"anchor_stable",pl.anchor)
+    inspect_bool(mut r,e,"reflow",pl.narrow)
+    inspect_bool(mut r,e,"reduced_equivalent","Offer the same information and controls without travel.")
+    if p.preserve { inspect_bool(mut r,e,"tokens_preserved","Map back to the incumbent semantic roles and component variants.") }
+    if p.offline { inspect_bool(mut r,e,"offline_recovery",pl.error) }
+    if p.proof { inspect_bool(mut r,e,"proof_sourced","Remove unsupported metrics, promises and quotes.") }
+    if p.high { inspect_bool(mut r,e,"receipt_verified",pl.commit); inspect_bool(mut r,e,"duplicate_guard",reason_for("duplicate")) }
+    if p.scene == "write" { inspect_bool(mut r,e,"draft_retained",pl.error) }
+    if p.gesture || p.high { inspect_bool(mut r,e,"can_cancel",pl.cancel) }
+    for key in ["auto_audio","motion_blocks_input","stores_after_reload"] {
+        if (key == "stores_after_reload" && !p.transient) || (key == "auto_audio" && p.scene != "listen") { continue }
+        if !has(e,key) { r.unverified.push(key.clone()); continue }
+        if flag(e,key) {
+            let tip = if key == "stores_after_reload" { "Clear this session-only draft at the agreed boundary." } else if key == "auto_audio" { "Wait for explicit Play before starting sound." } else { "Allow immediate input. Cancel stale animation work." }
+            defect(mut r,key,"reported true",tip)
+        } else { r.matched.push(key.clone()) }
+    }
+    for key in ["target_px","text_ratio","ui_ratio","overflow_px","reduced_travel_px","motion_ms"] {
+        if !has(e,key) { r.unverified.push(key.clone()); continue }
+        let value = arg(e,key).as_f64() ?? 0.0
+        let maximum = budget.to_f64()
+        let fix = match key {
+            "target_px" if value < 24.0 => "Review WCAG 2.5.8 spacing and exceptions. Enlarge or separate the target; aim for a comfortable 44 CSS px.",
+            "overflow_px" if value > 1.0 => "Remove page-level overflow at the tested width. Inspect intrinsic sizes and unbroken tokens, not clipping.",
+            "reduced_travel_px" if value > 0.0 => "Remove nonessential travel in the quiet route; retain text and immediate state changes.",
+            "motion_ms" if value > maximum => "The proposed settle budget excludes network time. Shorten or justify this delay.",
+            "text_ratio" if value < 4.5 => "Increase the weakest normal-text pair to at least 4.5:1 before rounding.",
+            "ui_ratio" if value < 3.0 => "Test required non-text paint at 3:1 against its adjacent color.",
+            _ => ""
+        }
+        if !fix.is_empty() { defect(mut r,key,"$value",fix) } else { r.matched.push(key.clone()) }
+    }
+    if !r.blockers.is_empty() { r.verdict = "revise" }
+    else if r.unverified.is_empty() { r.verdict = "matches_supplied_checks" }
+    else if !r.matched.is_empty() { r.verdict = "partial" }
+    r
+}
+
+test "detect false settlement and invalid observations" {
+    let p = interpret(parse(r#"{"brief":"Bank transfer"}"#))
+    let e = parse(r#"{"trace":[{"event":"review","state":"review"},{"event":"commit","state":"pending","request_id":"x"},{"event":"tick","state":"success","receipt":true},{"event":"ack","state":"success","request_id":"y"}],"keyboard":false,"text_ratio":4.499}"#)
+    assert(evidence_error(e) == "")
+    let r = review(p,choose(p),e,0)
+    assert(r.first_difference == .Some(2))
+    assert(r.blockers.len() == 5)
+    assert(r.verdict == "revise")
+    assert(!evidence_error(parse(r#"{"trace":[{"event":"ack"}]}"#)).is_empty())
+    assert(!evidence_error(parse(r#"{"keyboard":"true"}"#)).is_empty())
+    assert(review(p,choose(p),parse("{}"),0).verdict == "unverified")
+}

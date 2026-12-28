@@ -1,0 +1,8 @@
+{
+  "brief": "Keep a handoff note while I compare other orders on this shared tablet. The next person should never see my draft.",
+  "authority": "extension",
+  "components": ["OrderInspector", "VisitNote"],
+  "tokens": {"text": "--ink", "canvas": "--paper", "focus": "--focus", "space": "--stack"},
+  "context": {"constraints": ["Session only", "Reset on reload", "Keyboard and touch", "No invented persistence"]},
+  "detail": "full"
+}

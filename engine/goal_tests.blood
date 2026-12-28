@@ -1,0 +1,20 @@
+namespace hardlight
+
+test "the action before a competing activity outranks incidental nouns" {
+    let note=interpret(parse(r#"{"brief":"Keep a handoff note while I compare other orders.","context":{"constraints":["Session only"]}}"#))
+    assert(note.scene=="write" && lifecycle(note)=="draft")
+    let compare=interpret(parse(r#"{"brief":"Compare products while I write a note."}"#))
+    assert(compare.scene=="compare")
+    let audio=interpret(parse(r#"{"brief":"Write a short draft as I listen to audio."}"#))
+    assert(audio.scene=="write")
+    let read=interpret(parse(r#"{"brief":"Read a long essay while audio plays."}"#))
+    assert(read.scene=="read" && read.still)
+    let danger=interpret(parse(r#"{"brief":"Write a note before I send money to the supplier."}"#))
+    assert(danger.high && danger.still)
+}
+
+test "a constraint alone does not manufacture a conflict" {
+    let c=interpret(parse(r#"{"brief":"Reorder rows.","context":{"constraints":["No animation"]}}"#))
+    assert(c.still && !c.conflict)
+    assert(interpret(parse(r#"{"brief":"Make a cinematic poster. No animation."}"#)).conflict)
+}

@@ -1,156 +1,69 @@
 # Hardlight UI
 
-**Frontend design, shaped by imagination.**
+**Rehearse the failure before you build the interface.**
 
-A native [Hermes Agent](https://github.com/NousResearch/hermes-agent) plugin for distinctive websites and apps that people can find their way through. Hardlight pairs artistic direction with working inspection, contrast and navigation tools. It is not a component library, a template reskinner or a second model service.
+Give your coding agent a task in plain English. Hardlight identifies what the user needs to keep in view, compares two ways to handle the interaction, and finds a short sequence of inputs that makes them disagree. Once you have a working screen, bring back the observations. Hardlight pinpoints the first mismatch.
 
-[Explore the examples](examples/index.html) · [Research and sources](docs/research.md) · [Contribute](CONTRIBUTING.md)
+![A single coastal scene changes from a sunset harbor to the open sea at night. A draggable seam controls the mix.](docs/assets/showcase.png)
 
-![Three original Hardlight demonstrations: Intertidal's asymmetric journal, Set's work list and inspector, and Afterimage's optical event poster.](docs/assets/showcase.png)
+**0.3.0 RC 2** · Linux x86-64 · Native Blood · Hermes Agent, CLI and MCP · No account, model service or background daemon
 
-## Design a point of view. Keep the path clear.
+[Try the cases](docs/cases.md) · [Install and roll back](INSTALL.md) · [Measure the difference](docs/verification.md) · [Read the source](engine/rehearse.blood)
 
-Most frontend guidance stops at a list of aesthetic rules. Hardlight adds inspectable structure:
+## Try it in one minute
 
-| Tool | What it returns |
-| --- | --- |
-| `hardlight_reference` | Task-sized craft references and an original artistic atlas, loaded on demand |
-| `hardlight_direction` | A brief-preserving direction packet: structural alternatives, constraints, navigation questions, state coverage and a verification plan |
-| `hardlight_inspect` | Bounded, read-only frontend findings and existing CSS tokens with file/line evidence |
-| `hardlight_contrast` | Deterministic WCAG contrast calculations for explicit text, large-text and UI pairs |
-| `hardlight_navigation` | Reachability, task paths, missing destinations, ambiguous link labels, dead ends and explicit path-budget overruns |
+**No setup:** open `examples/studio.html` in the Linux release package, or open the standalone `Hardlight-Studio.html`. The source repository deliberately excludes compiled files. From a reviewed source checkout, run `make studio` first.
 
-The bundled `hardlight-ui:frontend-design` skill makes these tools part of a complete design workflow. `/hardlight` shows help, styles and version. An optional local Chrome/Playwright runner captures responsive screenshots and computed DOM findings without a hosted service.
+1. **Soundings.** Press Play. Drag the seam between the harbor and open water. Keep a mix, change it, then recall it. A preview should never overwrite a choice.
+2. **Transfer drill.** Review the total, simulate a fee change and review again. Confirm the simulation, lose the reply and try the blind retry. Both policies receive the same inputs. One issues a single request. The other issues two. No money moves.
+3. **Try a brief.** Type a task. Change the competing rule and step through its consequences. Expand **Check an implementation** to inspect a snippet or a trace. Expand **Build this version** for component guidance and scoped CSS.
 
-Modern-web craft is loaded on demand through the `layout`, `platform` and `performance` reference topics. The [platform ledger](data/platform-features.json) pairs exact capabilities with dated primary sources, detection, constraints and useful fallbacks. It covers container queries, subgrid, modern color, typography and optional native interactions without making experimental effects prerequisites for the task.
+![Soundings in the offline Studio, with a live mixer and the reference decisions beside it](docs/assets/sound-1440.png)
 
-The installed runtime uses Python's standard library. No API key, extra model subscription, telemetry, hidden inference or background service is required. Browser development has an explicit optional dependency for Linux, macOS and Windows; mobile Python environments do not install Playwright.
+## Ask for the outcome
 
-## Artistic breadth without a house-style trap
+> Help me pick a sound for tonight.
 
-The atlas spans Swiss editorial structure, Bauhaus-derived geometry, expressive typography, contemporary editorial, neo-brutalism, organic craft, cinematic storytelling, quiet restraint, Deco geometry, retro-futurism, productive workbenches, analytical displays, wayfinding, illustration, spatial/technical work and expressive material design.
+Hardlight proposes a shared time ruler, two audible choices and an explicit Keep action. It borrows the stable ruler from a [SoundCloud interaction](https://github.com/21ar/open-ui/blob/9cb21bdeb84792eefdb07a08a99145890113c048/guides/references/1365151233/DESIGN.md) and the stationary transport from [Quartr](https://github.com/21ar/open-ui/blob/9cb21bdeb84792eefdb07a08a99145890113c048/guides/references/1872124092/DESIGN.md). It rejects a spinning sleeve: a rotating object tells the listener little about the difference between two sounds.
 
-These are **compositional grammars**, not color presets. Each connects layout, type, material, imagery, motion, interaction, mobile behavior and failure conditions. Select the task structure first, then a dominant grammar. A brand, platform convention or established design system takes precedence over a new style suggestion.
-
-Research draws on actual websites, current curated galleries, design history, primary design-system guidance and W3C interaction/accessibility standards. Sources distinguish visual inspiration from usability evidence. An award does not prove task success, and an attractive screenshot does not prove a working interface.
-
-## The no-slop standard
-
-A design needs a product-specific idea that changes visible decisions. For an open direction, compare materially different structures rather than three accent colors.
-
-- Let the actual product, content, original artwork or meaningful interaction carry the identity.
-- Make navigation labels, location, primary task and recovery paths explicit.
-- Build controls and real states, not decorative buttons or imaginary dashboards.
-- Use real claims or clearly labeled illustrative content. Never invent customers, testimonials, metrics or benchmarks.
-- Inspect the rendered result at wide and narrow sizes, with keyboard use and reduced motion. Fix observed failures.
-
-Hardlight does not assign a numerical beauty or “AI-slop” score. Tools can expose concrete defects; artistic distinction and task clarity still require thoughtful design and rendered review. There is no blanket ban on cards, gradients, glass, serif, monospace, minimalism or maximalism. Ban failures, not styles.
-
-## Install into Hermes
-
-Requires **Hermes >=0.21.0** with native tool, command and bundled-skill registration. The plugin checks required registration methods and reports an actionable compatibility error rather than patching Hermes internals. The optional stable discovery pointer uses the documented new-session prompt-section API when present.
-
-Review the source before enabling any native plugin. The [official catalog](https://hermes-agent.nousresearch.com/docs/plugins/hardlight-ui) installs its reviewed commit; a source release can be newer while its catalog update awaits maintainer review. Repository shorthand below installs directly from the source repository.
+Try a different problem:
 
 ```sh
-hermes plugins install nosliwhtes/hardlight-ui --no-enable
-hermes plugins enable hardlight-ui
+bin/hardlight rehearse 'People keep clicking twice on save.' --cue
 ```
 
-For a reproducible install, add `--ref` followed by the full 40-character commit SHA you reviewed. Use a new session or your Hermes version's supported plugin reload path. Enabling on disk does not prove an already-running conversation loaded it; do not restart active work blindly.
+The shortest distinguishing sequence uses `commit → repeat`. Check the request count, not just the disabled appearance of a button. A different brief can deserve a different answer: `Make it pop` gets a question rather than a guessed theme.
 
-Nothing in the installer removes Impeccable or edits another skill. If migrating, update your own project/agent instructions to use `hardlight-ui:frontend-design`, verify a real design task, then separately decide whether to archive the old skill.
+## One workflow, five existing tools
 
-## Use it
+| When | Tool | Result |
+| --- | --- | --- |
+| Before editing | `hardlight_direction` with `mode: rehearse` | A hypothesis, a tradeoff, the failure to test and cited examples. `detail: cue` keeps the first response small. |
+| Inside a project | `hardlight_inspect` with `critique: true` | A bounded read of frontend sources with token names, line references, missed coverage and specific repairs. |
+| When choosing a precedent | `hardlight_reference` | Action and visual search, exact codes, comparison leads, sixteen original visual grammars and twelve craft topics. |
+| When deciding on color or routes | `hardlight_contrast` and `hardlight_navigation` | Explicit opaque pairs, unrounded thresholds, task paths, ambiguity, dead ends and missing destinations. |
+| After implementation | `hardlight_direction` with `mode: review` | Differences between the design contract and supplied observations. A missing check stays unverified. |
 
-Ask Hermes:
-
-> Use Hardlight UI to design a cultural journal. Compare an asymmetric editorial direction with a typographic poster direction and an illustrated field-guide direction. Keep reading and section navigation obvious on mobile.
-
-> Audit this existing app without rebranding it. Start with the three most important user tasks, inspect the current tokens, and identify broken navigation, inaccessible states and visual inconsistencies.
-
-> Show whether users can reach the invoice export from the home screen. Report ambiguous labels, missing destinations and the exact task path. Do not assume fewer clicks always means better navigation.
-
-For direct use from a source checkout:
+Hermes receives a short discovery prompt and a bundled `hardlight-ui:frontend-design` skill. Existing direction calls without `mode` keep the v0.2 worksheet. Use the command handler `/hardlight` where your client supports plugin commands; direct tools work independently of that router.
 
 ```sh
-python -m hardlight --help
-python -m hardlight styles
+# From the Linux archive, or after make native
+bin/hardlight query swipe picker --app Bevel
+bin/hardlight rehearse --input examples/rehearsals/temporary.json
+bin/hardlight review --input examples/rehearsals/rejected.json
+bin/hardlight review --input examples/rehearsals/repaired.json
 ```
 
-The CLI shares the plugin's pure functions. Subcommand help documents direction, reference, inspection, contrast, graph input and optional browser arguments. Errors are explicit JSON with nonzero exits. No command automatically publishes a project or installs a browser.
+For another coding agent, point its local stdio MCP client at `/absolute/path/to/bin/hardlight` with `args: ["mcp"]`. Four tools appear without filesystem inspection. Add `--root /absolute/path/to/a/trusted/project` for the fifth. See the [tool and trace guide](docs/contract.md).
 
-### Supply context; author the design
+## What earns trust
 
-`hardlight_direction` accepts optional explicit context alongside its existing arguments:
+Hardlight separates what a reference shows, what it proposes, what its model predicts and what you actually observed. The offline release carries **120 original, source-linked notes**. An optional, separately authorized local index provides access to the pinned catalog of **2,475 clips and 503 summaries**. Hardlight neither downloads the media nor pretends to have watched every clip. [Coverage, attribution and limits](docs/fieldwork.md)
 
-```json
-{
-  "brief": "Improve this print-room workbench while keeping its identity.",
-  "surface": "product",
-  "authority": "extension",
-  "context": {
-    "audience": "Print-room operators on shared tablets",
-    "tasks": ["Find a job", "Leave a useful handoff note"],
-    "identity": "Preserve the job-jacket structure and existing tokens",
-    "browsers": "Current desktop and mobile browsers; functional fallback required",
-    "constraints": ["Offline assets", "Session-only edits"]
-  }
-}
-```
+Existing Python callers can keep importing `make_direction`, `get_reference`, `inspect_project`, `check_contrast` and `analyze_navigation` from their original modules on the supported Linux target. A damaged tool declaration stops registration rather than exposing a partial set. See [recovery checks](INSTALL.md#recovery-checks).
 
-Omit unknown fields. String fields `audience`, `identity` and `browsers` accept up to 2,000 characters each. Lists `tasks`, `content`, `assets` and `constraints` accept 1–12 nonblank strings of up to 1,000 characters each, with a 16,000-character total context limit. Supplied facts are preserved; missing fields remain visible.
+The [matched comparison](docs/verification.md) includes startup, first and repeated Hermes calls, memory, rejected inputs and the original Python control. The native executable needs no Python. The Hermes registration uses Python and `ctypes`. The browser uses JavaScript bindings and compiled Blood WebAssembly. The optional local capture command needs Playwright and an installed Chromium. No Python design fallback runs.
 
-The returned `design_contract` is explicitly **awaiting host authorship**: the model must complete a subject-specific thesis, structural decision, visual rules, useful signature, mobile transformation, budget and critique. The verification matrix starts **not run**. Candidate grammars remain deterministic references; neither the context object nor a completed schema proves originality. See the [fixed-brief review protocol](docs/design-evaluation.md).
+**Limits:** English-language rules and bounded counterexamples, not unrestricted language understanding or a usability study. A successful tool call means the analysis ran. Check the verdict, skipped coverage and manual tasks. Keep an existing installation intact until your target passes [verification](INSTALL.md).
 
-### Navigation input
-
-`hardlight_navigation` accepts an explicit page graph and user tasks. For example:
-
-```json
-{
-  "home": "home",
-  "pages": [
-    {"id": "home", "label": "Home", "links": [{"to": "reports", "label": "Reports"}]},
-    {"id": "reports", "label": "Reports", "links": [{"to": "export", "label": "Export invoices"}]},
-    {"id": "export", "label": "Export invoices", "links": [{"to": "reports", "label": "Back to reports"}]}
-  ],
-  "tasks": [{"name": "Export invoices", "start": "home", "goal": "export", "max_steps": 2}]
-}
-```
-
-The path is a graph result, not a user-study result. Supply a budget when it serves the task; Hardlight does not impose a universal three-click rule. Cycles are valid, and explicit task goals are distinguished from accidental dead ends.
-
-## Working examples
-
-The offline examples are authored demonstrations, not before/after benchmarks:
-
-- [Editorial](examples/editorial.html): reading, indexing and content hierarchy.
-- [Workspace](examples/workspace.html): repeated tasks, selection and working state.
-- [Expressive](examples/expressive.html): an art-directed cultural surface with explicit wayfinding.
-
-Open `examples/index.html` in a browser. The pages use original local HTML/CSS/SVG and vanilla JavaScript, without external fonts, frameworks or network assets. Illustrative content is labeled.
-
-[Read the example decisions and fallbacks](examples/README.md). Set demonstrates a container-responsive workbench, shared metadata alignment, text resizing and forced-colors treatment while preserving its existing task paths.
-
-## Data access and execution disclosure
-
-The `hardlight_inspect` tool reads frontend source files under the local directory supplied by the model, including directories outside the plugin. It scans at most 500 files and 8 MiB, skips hidden, symlinked, vendor/build and secret-named paths, and returns tokens and findings to the calling model. Choose the project scope accordingly.
-
-The five native tools make no network calls, run no subprocesses and write no files. The plugin registers a short, stable system-prompt section naming its tools when the host supports that API. It does not access credential stores, run background services or self-update. The optional `hardlight browser` shell command launches a separately installed Chromium against local file or loopback pages, blocks external requests, and writes reports and screenshots to the explicitly chosen output directory.
-
-## Verification and limits
-
-Bounded source inspection requires POSIX no-follow, directory-relative file APIs. On unsupported platforms, including Windows, `hardlight_inspect` returns an explicit compatibility error rather than scanning unsafely; the reference, direction, contrast and navigation tools remain available.
-
-Static source inspection is heuristic, especially for JSX/TSX and framework-generated semantics. File, byte and traversal limits are explicit; skipped coverage is not a clean pass. Contrast supports explicit opaque hexadecimal colors; gradients, transparency, imagery and unresolved colors need further inspection.
-
-The optional browser runner accepts explicit local HTML or literal-loopback HTTP targets and blocks external network access. Reports and screenshots stay in the chosen output directory. Treat them as potentially private project evidence. Automated DOM checks do not establish full WCAG conformance, screen-reader usability, field performance or artistic quality. Review keyboard behavior, important states and real task completion separately.
-
-These releases establish working capabilities, not an empirical claim that one plugin or model always produces better art than another. [Observed checks and limits](docs/verification.md) describe the local evidence; [the release contract](docs/plans/initial-release/design.md) makes the requirements and exclusions inspectable.
-
-## Community
-
-Contributions can improve artistic grammars, navigation analysis, accessibility rules, browser evidence and examples. Start with [CONTRIBUTING.md](CONTRIBUTING.md), include a concrete user task and a reproducible check, and open a pull request. CI runs for contributions; maintainers decide what ships. There is no automatic merge or live-profile mutation.
-
-[Security policy](SECURITY.md) · [MIT license](LICENSE)
+[Changes](CHANGELOG.md) · [Security](SECURITY.md) · [Third-party notices](THIRD-PARTY.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)

@@ -1,0 +1,101 @@
+// The registered tools, native CLI and optional Playwright adapter all enter
+// the same dispatch function. No shell, alternate model or network calls.
+namespace hardlight
+
+priv fn resource(file:str, limit:u64) -> str needs {std.sys.Host} {
+    let parent=std.path.parent(file) ?? return ""
+    let meta=std.sys.Fs.stat(parent) ?? return ""
+    if !(meta.kind is .Dir) {return ""}
+    let data = std.sys.Fs.read_regular_bounded_nofollow(file,limit) ?? return ""
+    data.to_str() ?? ""
+}
+
+priv fn guided(base:str,a:std.json.Value,lookup:bool) -> str needs {std.sys.Host} {
+    let cards=get_cards(resource("$base/data/evidence.json",524288))
+    if cards.is_empty() { return err("Missing or malformed data/evidence.json. Reinstall the complete distribution.") }
+    let index_path="$base/local/open-ui.hlx"
+    let exists=try {std.sys.Fs.exists(index_path)?} catch {std.sys.IoError{..}=>return err("Cannot inspect the optional local index.")}
+    let index=if exists {resource(index_path,4194304)} else {""}
+    if exists && (index.is_empty() || !valid_projection(index)) { return err("Invalid local projection. Restore the pinned index or remove the optional local copy to use curated evidence.") }
+    if lookup { return discover(a,cards,index) }
+    if has(arg(a,"evidence"),"source") && txt(arg(a,"evidence"),"source","").len()>131072 { return err("source must be a UTF-8 snippet of at most 128 KiB") }
+    let atlas=hardlight.library.load_atlas(base)
+    if !has(atlas,"styles") { return std.json.encode(atlas) }
+    let evidence=arg(a,"evidence")
+    let source=if has(evidence,"source") { parse(hardlight.critique.examine("snippet.html",txt(evidence,"source",""))) } else {std.json.Value.Null}
+    design(a,atlas,cards,index,source)
+}
+
+pub fn route(base:str, name:str, a:std.json.Value) -> str needs {std.sys.Host, std.os.Libc, hardlight.paint.LibM} {
+    if !a.is_object() { return err("Tool arguments must be an object") }
+    let op=if name.starts_with("hardlight_") {name[10..name.len()].clone()} else {name.clone()}
+    if op=="reference" {
+        if !wrong_key(a,"topic|style").is_empty() { return guided(base,a,true) }
+        return hardlight.library.reference(base,a)
+    }
+    if op=="direction" {
+        if !has(a,"brief") { return err("Missing required argument: brief") }
+        if has(a,"mode") && txt(a,"mode","")!="legacy" { return guided(base,a,false) }
+        let extra=wrong_key(a,"brief|surface|authority|styles|context|mode")
+        if !extra.is_empty() { return err("Unknown legacy option: $extra. For a decision use mode=rehearse or review.") }
+        let atlas=hardlight.library.load_atlas(base)
+        if !has(atlas,"styles") { return std.json.encode(atlas) }
+        return hardlight.direction.make(a,atlas)
+    }
+    if op=="contrast" {
+        if !wrong_key(a,"pairs").is_empty() || !has(a,"pairs") { return err("Expected only pairs") }
+        return hardlight.paint.contrast(arg(a,"pairs"))
+    }
+    if op=="navigation" {
+        if !wrong_key(a,"pages|tasks|home").is_empty() || !has(a,"pages") || !has(a,"tasks") { return err("Expected pages, tasks and optional home") }
+        return try { hardlight.nav.analyze(a)? } catch { std.json.Bad{..} => err("Unsupported navigation shape") }
+    }
+    if op=="inspect" {
+        if !wrong_key(a,"root|max_files|critique").is_empty() { return err("Expected root and optional max_files") }
+        let maximum = if has(a,"max_files") {num(a,"max_files",0)} else {120}
+        if maximum<1 || maximum>500 { return err("max_files must be an integer in 1..500") }
+        let root=txt(a,"root","")
+        if root.trim().is_empty() { return err("root must be an existing local directory path") }
+        if has(a,"critique") && !arg(a,"critique").is_bool() {return err("critique requires a boolean")}
+        return hardlight.scan.inspect(root,maximum,flag(a,"critique"))
+    }
+    err("Unknown tool")
+}
+
+@export("hl_abi") pub fn abi() -> u32 { 3 }
+
+priv fn invoke(base:str,request:[u8]) -> str needs {std.sys.Host, std.os.Libc, hardlight.paint.LibM} {
+    let envelope=read_object(request)
+    if envelope.len()!=2 || !has(envelope,"args") || !has(envelope,"tool") { return err("Expected one {tool,args} request within 2 MiB") }
+    let op=txt(envelope,"tool","")
+    let a=arg(envelope,"args")
+    if op=="command" { return command(base,txt(a,"text","")) }
+    if op=="cli" {
+        let argv=arg(a,"argv")
+        let v=strings(argv)
+        if !argv.is_array() || v.len()!=argv.len() { return err("CLI arguments must be strings") }
+        return cli(base,v,true)
+    }
+    if op=="validation" {
+        let why=hardlight.direction.context_error(arg(a,"context"))
+        if !why.is_empty() {return err(why)}
+        let w=std.json.Writer.new();w.begin_object();w.field_bool("ok",true)
+        let v=arg(a,"context");w.field("context",if v.is_null() {parse("{}")} else {v.clone()});w.end_object();return w.finish()
+    }
+    if op=="contract" {return hardlight.direction.design_contract_json(flag(a,"preserve"))}
+    if op=="matrix" {return hardlight.direction.verification_json()}
+    if op=="browser_policy" { return hardlight.browser.policy(a) }
+    if op=="browser_settings" { return hardlight.browser.settings() }
+    if op=="browser_paint" {return hardlight.paint.assess(arg(a,"rows"))}
+    if op=="browser_classify" { return hardlight.browser.classify(a) }
+    route(base,op,a)
+}
+
+@export("hl_call") pub fn call(dir:[u8],request:[u8],mut out:[u8]) -> u64 {
+    provide {std.sys.Host, std.os.Libc, hardlight.paint.LibM} {
+        let base=std.text.from_utf8_slice(dir) ?? return copy_out(err("Invalid distribution root encoding"),mut out)
+        if !base.starts_with("/") || base.len()>8192 { return copy_out(err("Invalid distribution root"),mut out) }
+        let result=invoke(base,request)
+        copy_out(result,mut out)
+    }
+}

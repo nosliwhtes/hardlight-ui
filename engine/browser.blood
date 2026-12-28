@@ -1,0 +1,278 @@
+namespace hardlight.browser
+// Pure loopback policy + DOM triage. No I/O, no browser, no network.
+
+priv fn is_digit(b: u8) -> bool { b >= 48 && b <= 57 }
+
+priv fn opt_str(v: std.json.Value, key: str) -> Option<str> {
+    match v.get_view(key) {
+        .Some(n) => n.as_str(),
+        .None => .None,
+    }
+}
+
+priv fn opt_bool(v: std.json.Value, key: str) -> Option<bool> {
+    match v.get_view(key) {
+        .Some(n) => n.as_bool(),
+        .None => .None,
+    }
+}
+
+priv fn opt_u64(v: std.json.Value, key: str) -> Option<u64> {
+    match v.get_view(key) {
+        .Some(n) => n.as_u64(),
+        .None => .None,
+    }
+}
+
+priv fn err(msg: str) -> str {
+    let o = std.json.object()
+    o.push("ok", .Bool(false))
+    o.push("error", .Str(msg.clone()))
+    std.json.encode(o.finish())
+}
+
+priv fn ok_origin(origin: str) -> str {
+    let o = std.json.object()
+    o.push("ok", .Bool(true))
+    o.push("origin", .Str(origin.clone()))
+    std.json.encode(o.finish())
+}
+
+priv fn find_char(s: str, w: u8) -> u64 {
+    let n = s.len()
+    for i in 0..n {
+        if s.byte(i) == w { return i }
+    }
+    n
+}
+
+priv fn parse_port(port: str) -> Option<u64> {
+    if port.is_empty() { return .None }
+    if port.len() > 5 { return .None }
+    for i in 0..port.len() {
+        if !is_digit(port.byte(i)) { return .None }
+    }
+    let v = try { std.num.parse_u64(port)? } catch { std.Malformed{..} | std.Overflow{..} => return .None }
+    if v < 1 || v > 65535 { return .None }
+    .Some(v)
+}
+
+priv fn norm_origin(host: str, port: u64) -> str {
+    let disp = if host == "::1" { "[::1]" } else { host }
+    "http://${disp}:${std.text.show(port)}"
+}
+
+// Returns normalized origin or "" when invalid.
+priv fn validate_http(url: str) -> str {
+    if !url.starts_with("http://") { return "" }
+    let after = url[7..url.len()]
+    let n = after.len()
+    let end = n
+    for i in 0..n {
+        let b = after.byte(i)
+        if b == 47 || b == 63 || b == 35 { end = i; break }
+    }
+    let netloc = after[0..end]
+    if netloc.is_empty() { return "" }
+    for i in 0..netloc.len() {
+        let b = netloc.byte(i)
+        if b < 33 || b > 126 { return "" }
+        if b == 64 || b == 92 { return "" }
+    }
+    if netloc == "127.0.0.1" { return norm_origin("127.0.0.1", 80) }
+    if netloc == "[::1]" { return norm_origin("::1", 80) }
+    if netloc.starts_with("127.0.0.1:") {
+        let digits = netloc[10..netloc.len()]
+        let p = parse_port(digits)
+        if p is .Some(v) { return norm_origin("127.0.0.1", v) }
+        return ""
+    }
+    if netloc.starts_with("[::1]:") {
+        let digits = netloc[6..netloc.len()]
+        let p = parse_port(digits)
+        if p is .Some(v) { return norm_origin("::1", v) }
+        return ""
+    }
+    ""
+}
+
+priv fn policy_error(url: str) -> str {
+    if url.is_empty() || std.text.char_count(url) > 4096 { return "url must be a nonempty string of at most 4096 characters" }
+    for i in 0..url.len() {
+        if url.byte(i) < 32 { return "url must not contain control characters" }
+    }
+    if url.contains("\\") { return "url must not contain backslashes" }
+    ""
+}
+
+pub fn policy(args: std.json.Value) -> str {
+    let uo = opt_str(args, "url")
+    if uo is .None { return err("url must be a nonempty string") }
+    let url = uo ?? ""
+    let method=opt_str(args,"method") ?? "GET"
+    if !hardlight.in_set(method,"GET|HEAD") {return err("Only read requests permitted")}
+    if !url.starts_with("data:") {
+        let pe = policy_error(url)
+        if !pe.is_empty() { return err(pe) }
+    }
+    let kind = opt_str(args, "kind") ?? ""
+    if kind == "websocket" { return err("WebSockets disabled") }
+    if opt_bool(args, "sensitive") ?? false { return err("credential-bearing request blocked") }
+    if (opt_u64(args, "requests") ?? 0) > 2000 { return err("request sample budget exceeded") }
+    let oo = opt_str(args, "origin")
+    if oo is .Some(o) {
+        if o.is_empty() || validate_http(o)!=o { return err("origin must be a normalized loopback origin") }
+        let norm = validate_http(url)
+        if !norm.is_empty() && norm == o { return ok_origin(norm) }
+        if url.starts_with("data:") && url.len() <= 2097152 {
+            let comma = find_char(url, 44)
+            if comma < url.len() {
+                let meta = url[5..comma]
+                if meta.starts_with("image/") || meta.starts_with("font/") { return ok_origin(o) }
+            }
+        }
+        return err("request outside allowed origin/directory")
+    }
+    let norm = validate_http(url)
+    if norm.is_empty() {
+        if url.starts_with("https://") {
+            return err("use literal-loopback HTTP (127.0.0.1 or [::1]) without credentials; hostnames and HTTPS are not accepted")
+        }
+        return err("use an exact loopback literal with an optional numeric port")
+    }
+    ok_origin(norm)
+}
+
+pub fn settings() -> str {
+    r#"{"assessment":"partial automated evidence; not usability or WCAG certification","limitations":["Initial states only; no controls are clicked.","Viewport-only screenshots; content below the fold is not captured.","Isolated browser with no stored credentials; allowed local pages still execute JavaScript.","This request policy is not an operating-system sandbox."],"limits":{"dom_elements":2000,"event_text":1000,"events_per_collection":100,"navigation_ms":8000,"operation_ms":5000,"requests_per_context":2000,"run_seconds":45,"screenshot_full_page":false,"screenshot_max_height":1000,"screenshot_max_width":1440,"findings_per_check":100},"unavailable_checks":["keyboard and pointer task completion","screen-reader behavior","states requiring interaction","shadow DOM","iframe contents","visual/artistic quality"],"views":[["wide",1440,1000,"no-preference"],["narrow",390,844,"no-preference"],["narrow-reduced-motion",390,844,"reduce"]]}"#
+}
+
+priv fn u64_field(v: std.json.Value, key: str) -> u64 {
+    opt_u64(v, key) ?? 0
+}
+
+priv fn bool_field(v: std.json.Value, key: str) -> bool {
+    opt_bool(v, key) ?? false
+}
+
+pub fn classify(args: std.json.Value) -> str {
+    let sampled = u64_field(args, "sampled_elements")
+    let truncated = bool_field(args, "truncated")
+    let missing = u64_field(args, "missing_accessible_names")
+    let broken = u64_field(args, "broken_images")
+    let dup = u64_field(args, "duplicate_ids")
+    let overflow = bool_field(args, "overflow")
+    let cfail = u64_field(args, "contrast_fail")
+    let cunk = u64_field(args, "contrast_unknown")
+    let blockers: Vec<str> = []
+    let review: Vec<str> = []
+    if missing > 0 { blockers.push("missing accessible names: ${std.text.show(missing)}") }
+    if broken > 0 { blockers.push("broken images: ${std.text.show(broken)}") }
+    if dup > 0 { blockers.push("duplicate ids: ${std.text.show(dup)}") }
+    if overflow { blockers.push("horizontal overflow detected") }
+    if cfail > 0 { blockers.push("contrast failures: ${std.text.show(cfail)}") }
+    if cunk > 0 { review.push("contrast unknown (manual inspection): ${std.text.show(cunk)}") }
+    review.push("keyboard and pointer task completion")
+    review.push("screen-reader behavior")
+    review.push("states requiring interaction")
+    review.push("shadow DOM")
+    review.push("iframe contents")
+    review.push("visual/artistic quality")
+    if truncated || sampled >= 2000 {
+        review.push("coverage truncated at ${std.text.show(sampled)} sampled elements; findings capped")
+    } else {
+        review.push("coverage sampled ${std.text.show(sampled)} elements; findings capped")
+    }
+    let w=std.json.Writer.new();w.begin_object();w.field_bool("ok",true)
+    w.field("blocker_count",blockers.len());w.field("blockers",blockers);w.field("manual_review",review)
+    w.end_object();w.finish()
+}
+
+test "policy accepts loopback with port" {
+    let a = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"http://127.0.0.1:8123/a?q=1\"}"), 12)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    let out = policy(a)
+    assert out.contains("\"ok\":true")
+    assert out.contains("http://127.0.0.1:8123")
+}
+
+test "policy accepts bracket v6" {
+    let a = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"http://[::1]:8123/\"}"), 12)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    let out = policy(a)
+    assert out.contains("\"ok\":true")
+    assert out.contains("http://[::1]:8123")
+}
+
+test "policy rejects https and hosts" {
+    for u in ["https://127.0.0.1/", "http://example.com/?127.0.0.1", "http://localhost/", "http://127.0.0.2/", "http://127.0.0.1:99999/", "data:text/html,hello", "javascript:alert(1)", "ftp://127.0.0.1/"] {
+        let a = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"${u}\"}"), 12)? } catch { std.json.Bad{..} => std.json.Value.Null }
+        let out = policy(a)
+        assert out.contains("\"ok\":false")
+        assert out.contains("error")
+    }
+}
+
+test "policy rejects invalid unicode and empty" {
+    let good = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"http://127.0.0.1/héllo✓\"}"), 12)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    let gout = policy(good)
+    assert gout.contains("\"ok\":true")
+    assert gout.contains("http://127.0.0.1:80")
+    let bad = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"http://127.0.0.1é:8123/\"}"), 12)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(bad).contains("\"ok\":false")
+    let b = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"\"}"), 12)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(b).contains("\"ok\":false")
+    let c = try { std.json.decode_value_bytes(std.bytes.of_str("{}"), 12)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(c).contains("\"ok\":false")
+}
+
+test "policy origin compare strict and websocket sensitive budget" {
+    let base = "http://127.0.0.1:8123/"
+    let a0 = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"${base}\",\"origin\":\"http://127.0.0.1:8123\"}"), 32)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(a0).contains("\"ok\":true")
+    let a1 = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"${base}\",\"origin\":\"http://127.0.0.1:8123\",\"kind\":\"websocket\"}"), 48)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(a1).contains("WebSockets disabled")
+    let a2 = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"${base}\",\"origin\":\"http://127.0.0.1:8123\",\"sensitive\":true}"), 48)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(a2).contains("credential-bearing")
+    let a3 = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"${base}\",\"origin\":\"http://127.0.0.1:8123\",\"requests\":2001}"), 48)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(a3).contains("budget exceeded")
+    let d = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"http://127.0.0.1:8124/\",\"origin\":\"http://127.0.0.1:8123\"}"), 32)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(d).contains("outside allowed origin")
+    let e = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"http://[::1]:8123/\",\"origin\":\"http://127.0.0.1:8123\"}"), 32)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(e).contains("outside allowed origin")
+}
+
+test "policy allows tiny data image font with origin" {
+    let d = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"data:image/png;base64,AAA\",\"origin\":\"http://127.0.0.1:8123\"}"), 64)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(d).contains("\"ok\":true")
+    let f = try { std.json.decode_value_bytes(std.bytes.of_str("{\"url\":\"data:text/html,hello\",\"origin\":\"http://127.0.0.1:8123\"}"), 64)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    assert policy(f).contains("\"ok\":false")
+}
+
+test "settings shape matches v0.2" {
+    let s = settings()
+    assert hardlight.arg(hardlight.parse(s),"views").len()==3
+    assert s.contains("dom_elements")
+    assert s.contains("2000")
+    assert s.contains("requests_per_context")
+    assert s.contains("wide")
+    assert s.contains("narrow-reduced-motion")
+    assert s.contains("partial automated evidence")
+    assert s.contains("keyboard and pointer task completion")
+    assert s.contains("Initial states only")
+}
+
+test "classify blockers and manual review" {
+    let a = try { std.json.decode_value_bytes(std.bytes.of_str("{\"sampled_elements\":2000,\"truncated\":true,\"missing_accessible_names\":2,\"broken_images\":1,\"duplicate_ids\":1,\"overflow\":true,\"contrast_fail\":3,\"contrast_unknown\":4}"), 64)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    let out = classify(a)
+    assert out.contains("missing accessible names")
+    assert out.contains("broken images")
+    assert out.contains("duplicate ids")
+    assert out.contains("horizontal overflow")
+    assert out.contains("contrast failures")
+    assert out.contains("contrast unknown")
+    assert out.contains("keyboard and pointer")
+    assert out.contains("coverage truncated")
+    let clean = try { std.json.decode_value_bytes(std.bytes.of_str("{\"sampled_elements\":10}"), 32)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    let c = classify(clean)
+    assert c.contains("\"blocker_count\":0")
+    assert c.contains("coverage sampled 10")
+}

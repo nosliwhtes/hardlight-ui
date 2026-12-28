@@ -1,0 +1,205 @@
+// The resolver treats the brief, named jobs and constraints as different evidence.
+// A surface breaks a tie. It never licenses an irreversible action.
+namespace hardlight
+
+pub struct Intent {
+    scene: str, second: str, cues: Vec<str>, terms: str, high: bool, still: bool,
+    preserve: bool, transient: bool, offline: bool, proof: bool, narrow: bool,
+    keyboard: bool, showy: bool, conflict: bool, uncertain: bool, gesture: bool,
+    subject: str, surface: str, authority: str, notes: Vec<str>
+}
+
+pub fn fold(source: str) -> str {
+    let result = " "
+    let gap = true
+    for c in std.text.lower(source).chars() {
+        if std.text.is_alphanumeric(c) {
+            std.text.push_char(mut result, c)
+            gap = false
+        } else if c != 39 && c != 8217 && !gap {
+            result.push(" ")
+            gap = true
+        }
+    }
+    if !gap { result.push(" ") }
+    result
+}
+
+pub fn contains_word(line: str, phrase: str) -> bool {
+    !phrase.is_empty() && line.contains(" $phrase ")
+}
+
+pub fn any(line: str, phrases: str) -> bool {
+    for p in phrases.split("|") { if contains_word(line, p) { return true } }
+    false
+}
+
+// A short negation scope ends at punctuation, a contrast or an explicit alternative.
+// Do not erase "no results" or "without a mouse": these describe the problem.
+priv fn action_line(s: str) -> str {
+    let clauses = s.replace(".", " breakscope ").replace(",", " breakscope ").replace(";", " breakscope ").replace("!", " breakscope ").replace("\n", " breakscope ")
+    let out = " "
+    let omit: u64 = 0
+    for t in fold(clauses).split(" ") {
+        if t.is_empty() { continue }
+        if in_set(t, "breakscope|but|instead|rather|only|just|except|however|then") { omit = 0; continue }
+        if in_set(t, "never|dont|shouldnt|cannot|avoid|not|without|forbid|no") { omit = 4; continue }
+        if omit > 0 { omit -= 1; continue }
+        out.push(t)
+        out.push(" ")
+    }
+    out
+}
+
+priv struct Vote { scene: str, value: u64, cues: Vec<str> }
+priv struct Source { brief: str, first: str, tasks: str, surface: str }
+priv struct Ballot { first: Vote, next: Vote }
+
+priv fn vote(mut b: Ballot, s: Source, id: str, phrases: str, surface: str) {
+    let points: u64 = if !surface.is_empty() && s.surface == surface { 2 } else { 0 }
+    let cues = Vec.new<str>()
+    for p in phrases.split("|") {
+        let strength: u64 = if p.contains(" ") { 3 } else { 1 }
+        let present = contains_word(s.brief, p)
+        let task = contains_word(s.first, p)
+        let listed = contains_word(s.tasks, p)
+        if !present && !listed && !task { continue }
+        if cues.len() < 4 { cues.push(p.clone()) }
+        if present { points += 6 * strength }
+        if task { points += 4 * strength } else if listed { points += 2 * strength }
+    }
+    if cues.is_empty() { return }
+    let choice = Vote { scene: id.clone(), value: points, cues }
+    if points > b.first.value { b.next = b.first.clone(); b.first = move choice }
+    else if points > b.next.value { b.next = move choice }
+}
+
+pub fn interpret(a: std.json.Value) -> Intent {
+    let brief = txt(a, "brief", "")
+    let context = arg(a, "context")
+    let tasks = strings(arg(context, "tasks"))
+    let first = if tasks.is_empty() { "" } else { tasks[0].clone() }
+    let goal = std.text.join(tasks, ". ")
+    let boundaries = std.text.join(strings(arg(context, "constraints")), ". ")
+    let surface = txt(a, "surface", "product")
+    let authority = txt(a, "authority", "greenfield")
+    let audience = txt(context, "audience", "")
+    let browsers = txt(context, "browsers", "")
+    let identity = txt(context, "identity", "")
+    let h = fold("$brief. $boundaries. $goal. $audience. $browsers")
+    let s = Source { brief: action_line(brief), first: action_line(first), tasks: action_line(goal), surface: surface.clone() }
+    let why = "${s.brief}${s.tasks}"
+    let blank = Vote {scene: "", value: 0, cues: []}
+    let b = Ballot { first: blank.clone(), next: blank.clone() }
+    vote(mut b, s, "payment", "payment|payments|pay now|pay an invoice|pay a bill|send money|transfer money|wire transfer|bank transfer|money transfer|sending money|transfer funds|send funds|withdraw|payout|checkout|charge card|payee|refund|payroll|paying|payment processing|place order|wire money|remittance", "commerce")
+    vote(mut b, s, "remove", "delete|deletion|deleting|destroy|purge|discard|erase|remove all|close account|close my account|cancel subscription|wipe|revoke|permanently remove|get rid|mass removal|uninstall", "")
+    vote(mut b, s, "control", "restart|deploy|shutdown|shut down|emergency|critical alarm|dosage|medicine|medical|surgery|live trading|power off|factory reset|production change|patient safety|publish to|go live", "")
+    vote(mut b, s, "access", "authenticate|log in|login|sign in|sign up|verification code|2fa|otp|password|passkey|face id|identity verification|authentication|unlock|account recovery", "")
+    vote(mut b, s, "permission", "request access|access denied|permissions|permission|restricted|read only|just view|grant access|allow notifications|consent|camera access|not allowed", "")
+    vote(mut b, s, "map", "map|maps|floor plan|seating chart|seat map|pan and zoom|waypoints|nearby|near me|directions|route planning|plan a route|itinerary", "")
+    vote(mut b, s, "reorder", "reorder|rearrange|drag sorting|drag and drop|prioritize|change order|move up|move down|reshuffle|sortable list|kanban|dragging rows|move cards", "")
+    vote(mut b, s, "listen", "sound|sounds|soundscape|listen|listening|mix|music|audio|podcast|track|scrub|scrubbing|waveform|player|playback|playlist|recording|rewind|seek|timbre|mixing|soundtrack|preview a song", "")
+    vote(mut b, s, "compare", "compare|comparing|comparison|side by side|differences|plans|prices|shortlist|shortlisted|pick between|choose between|versus|before and after|a b|shoppers|pricing", "commerce")
+    vote(mut b, s, "filter", "filter|filters|filtering|facets|facet|narrow down|zero results|matches nothing|no results|sort by|refine|filtered|clear all|sort", "")
+    vote(mut b, s, "progress", "loading|shipment|delivery|order tracking|tracking number|parcel|progress|waiting|blank screen|upload|uploading|download|resumable|resume upload|process files|import|spinner|syncing|long running|processing|export|progress bar|generating", "")
+    vote(mut b, s, "recover", "error|failed|failure|retry|recover|broken link|links break|missing file|unavailable|404|restore|connection lost|wrong answer|recovery|disconnected", "")
+    vote(mut b, s, "overlay", "dialog|modal|popover|bottom sheet|drawer|overlay|expand|accordion|details panel|disclosure|tooltip|lightbox|inspect details", "")
+    vote(mut b, s, "navigate", "navigation|navbar|navigation bar|site nav|navigation menu|breadcrumb|navigate|deep link|deep links|direct link|direct links|direct url|return path|going back|browser back|back button|forward|menu|tabs|table of contents|sidebar|breadcrumbs|back and forward", "")
+    vote(mut b, s, "monitor", "triage|monitor|alerts|alert|outage|outages|incident|incidents|incident response|dashboard|chart|metrics|status board|severity|anomaly|trends|evidence|on call|service names|affected service|events|logs", "product")
+    vote(mut b, s, "read", "read|reading|reader|readers|readable|journal|essays|essay|article|articles|chapter|passage|book|research paper|manual|documentation|story|publication|footnote|index of chapters", "reading")
+    vote(mut b, s, "write", "write|rewrite|writing|edit|editor|draft|drafts|form|save|autosave|message|note|notes|jot down|handoff|hand off|compose|apply for|submit|contact us|contact form|feedback|comment|reply", "product")
+    vote(mut b, s, "search", "search|searching|search results|find|finder|browse a directory|lookup|look up|pull up|locate|query|command palette|find a job|retrieve|autocomplete|jobs|search box|inventory|queue|list view|directory|job list", "product")
+    vote(mut b,s,"schedule","calendar|appointment|appointments|reschedule|booking|reservation|time slot|slot|book a visit|book a table|date range|calendar date|meeting|invite|available times|day picker|availability|date picker|timezone|appointment time", "")
+    vote(mut b,s,"image","image editor|edit photo|edit image|photo editor|image crop|photo crop|crop|resize an image|image adjustment|change avatar|profile photo|retouch|edit avatar", "")
+    vote(mut b,s,"seek","playhead|seek|scrubber|scrubbing|scrub|skip to|skip ahead|timestamp|rewind|fast forward|chapter marker", "")
+    vote(mut b, s, "select", "choose|choice|pick|picker|switch|select|selection|selecting|carousel|toggle|swipe|rating|slider|adjust|preferences|settings|theme settings|time picker|theme switch|variant|set a timer|schedule", "product")
+    vote(mut b, s, "onboard", "onboarding|onboard|tutorial|first run|walkthrough|get started|welcome|setup|new user|introduction|coach mark|first use", "")
+    vote(mut b, s, "reward", "celebrate|reward|achievement|celebration|streak|confetti|milestone|level up|success animation|delight|badge", "")
+    vote(mut b, s, "present", "portfolio|gallery|galleries|exhibition|sculptures|artwork|photographs|photography|showcase|creative work|case studies|work samples|art collection|artist|museum|collection|visual identity", "portfolio")
+    vote(mut b, s, "launch", "launching|launch|launch page|landing|landing page|promotion|market|poster|fair|festival|tickets|promote|marketing|campaign|waitlist|waiting list|event|register|conference|home page|homepage|brand|introduce|product page|pricing page", "marketing")
+    let p = "${s.brief}"
+    let bare = fold(brief)
+    let scene = b.first.scene.clone()
+    if scene.is_empty() {
+        scene = match surface { "reading" => "read", "portfolio" => "present", "commerce" => "compare", "marketing" => "launch", _ => "clarify" }.clone()
+    }
+    // Safety gates apply to requested actions, not to quoted prohibitions or to an app name.
+    let money = any(why, "send money|bank transfer|transfer money|wire transfer|payment confirmation|confirm payment|send funds|transfer funds|pay now|sending money|payee|charge card|withdraw|payout|place order|pay a bill|wire money|remittance|approve payment|issue a refund|void a charge|void the charge|reverse a charge|split a bill|split the bill|split expenses|split payment|bill splitting|refund a payment|reimburse|reimbursement|cash out|send cash|settle up|withdraw funds") || (any(why,"pay|send|transfer|wire|move|charge|withdraw|spend") && (brief.contains("$$") || brief.contains("€") || brief.contains("£"))) || (any(why,"transfer|send|sending|transferring|wire|charge|pay|move|moving|remit|venmo|withdraw|deposit|disburse|payout|donate|paying|withdrawal|authorize|spend") && any(why,"funds|bank|money|cash|invoice|payment|deposit|dollars|rent|recipient|usd|gbp|eur|payee|balance|accounts|savings|wallet|salary|wages|payroll|bills|credit card|debit card"))
+    let destruction = any(why, "mass delete|delete account|delete my account|delete all|deleting|deletion|delete|erase|purge|wipe|destroy|close account|close my account|get rid|revoke|cancel subscription|permanently remove|empty trash|empty the trash|close wallet|deactivate account|end membership") || (any(why,"remove|clear|clear out|destroy|cancel|forget|end|discard|terminate|close|deactivate") && any(why,"membership|plan|subscription|account|records|history|files|contacts|completed tasks|orders|invoices|directory|workspace|profile|device|employees|user|users|all data|messages|events|data") && !any(why,"filter|filters|search box|query|search input|cancel editing|close dialog|remove filter|clear fields"))
+    let operation = any(why,"restart|deploy|shutdown|shut down|emergency|dosage|factory reset|production change|patient safety|lock my card|lock a card|freeze card|freeze my card|unfreeze card|go live|live trading|publish to|prescription|surgery|power off")
+    if any(p, "going back|browser back|back button|deep link|direct url") { scene = "navigate" }
+    if any(p, "narrow down|filter|filters|matches nothing|zero results|no results") || any(bare,"no results") { scene = "filter" }
+    if any(p, "map|maps|floor plan|seat map|seating chart") { scene = "map" }
+    if any(p, "overlay|dialog|bottom sheet|modal|drawer") { scene = "overlay" }
+    if any(p, "progress|upload|uploading|spinner|blank screen|loading|file transfer") { scene = "progress" }
+    if any(p, "permission|permissions|read only|just view|consent|access denied") { scene = "permission" }
+    if any(p, "error|failed|links break|broken link|recover from|unavailable|failure|retry") && !any(p,"upload|download|password|sign in|login") { scene = "recover" }
+    if any(p, "search|lookup|look up|pull up|find a job") && !any(p,"matches nothing|filter|no results|error|zero results|clear") { scene = "search" }
+    if any(p, "compare|comparing|pick between|side by side|shortlist") && !any(p, "sound|audio|track|song|recordings|playlist|music") { scene = "compare" }
+    if any(p, "drag sorting|reorder|rearrange|move up|move down") { scene = "reorder" }
+    if any(p, "sign in|login|password|passkey|verification code|2fa") { scene = "access" }
+    if any(p, "sound|sounds|podcast|scrub|audio|waveform|playback") && !any(p, "turn off sound|notification|mute button|toggle") { scene = "listen" }
+    if any(p,"calendar|date picker|time slot|reschedule|appointment|book a table|change a booking|book a visit|move my meeting|reserve a table|reserve a seat|reserve a room|reserve a slot|book a slot|meeting time|book an appointment") && !any(p,"filter|filters|search|delete|compare") {scene="schedule"}
+    if any(p,"near me|nearby|plan a route|directions to") && !any(p,"compare|filter") {scene="map"}
+    if any(p,"crop|retouch|change avatar|edit avatar|image adjustment|photo editor") || (any(p,"edit|resize|rotate|adjust|change") && any(p,"picture|image|photo|avatar|photograph")) {scene="image"}
+    if any(p,"scrub|scrubbing|seek|scrubber|skip to|rewind|skip ahead|fast forward|jump to") && any(p,"podcast|recording|audio|film|video|song|track|episode|chapter|chapters|waveform|playback|playhead|timeline|movie|music") {scene="seek"}
+    // A listening surface can contain a more precise seek interaction. Keep
+    // the named task as the primary family, then compose the narrower control.
+    if scene=="seek" && any(p,"for listening|while listening|listen to") {scene="listen"}
+    if any(p, "payment|payments|checkout|payroll") && !any(p, "payment history|past payments|search payments|filter payments|compare|payment methods|payment options|receipts|statement|chart") { scene = "payment" }
+    if any(p,"screen lock|steps away|privacy screen|idle timeout|private when|hide patient|auto lock") && any(p,"privacy|private|sensitive|patient|staff|lock") {scene="permission"}
+    if any(p,"boarding pass|train ticket|admission ticket|print ticket") {scene="present"}
+    if any(p,"payment history|past payments|historical payments|statement|payment report|transaction history") && scene=="payment" && !money {scene="monitor"}
+    if any(p,"pending confirmation|pending status|delayed reply|lost reply|no reply|duplicate submission") && scene=="clarify" {scene="progress"}
+    let info=finance_review(scene,why,money)
+    if any(h,"read only|no transactions|no payments allowed|no money movement") && (scene=="payment" || money) && info!="payment" && !any(p,"history|search|filter|chart|look up|tracking|check the status") {scene="restricted"} else {scene=info}
+    if any(p,"shared screen|lock the screen|lock the display|lock a shared screen|lock the shared screen|lock screen") && any(p,"away|lock|sensitive|private|staff|privacy|patient") {scene="permission"}
+    if any(p,"add a line|add an item|add something|add to|append") && any(p,"list|grocery|shopping|note|draft|tasks|todo") {scene="write"}
+    if uncertain_lookup(p) && !money && scene!="payment" {scene="search"}
+    let primary=leading_action(p)
+    if !primary.is_empty() && !in_set(scene,"payment|control|remove|restricted") {scene=primary.clone()}
+    if destruction { scene = "remove" }
+    if operation { scene = "control" }
+    let prohibited = any(h,"no production actions|read only simulation|view only|read only|no transactions|no payments allowed|no money movement|no mutations|do not submit|no changes allowed|never execute|no write access|cannot make changes|no real actions|no execution")
+    let conflict_scope = prohibited && in_set(scene,"control|remove|payment|write")
+    if conflict_scope { scene = "restricted" }
+    if (any(bare,"find it confusing|find this confusing|find it hard|find this hard|find it difficult") || (contains_word(bare,"find") && any(bare,"confusing|confusingly|frustrating|difficult|unusable"))) && !any(p,"search|lookup|query|filter") && !in_set(scene,"control|remove|payment|restricted") { scene = "clarify" }
+    let high = in_set(scene, "payment|control|remove")
+    let proof = any(h, "fake|made up|invent numbers|fabricate|invented quotes|attendance numbers|visitor quotes|testimonials|client logos|testimony|social proof|endorsements|customer quotes|success rate|unverified claims")
+    let preserve = in_set(authority, "refinement|extension") || (any(fold(identity), "existing|preserve|retain|keep|incumbent|same|reuse|approved") && !any(fold(identity),"new identity|before adopting")) || identity.contains("--") || any(h,"keep existing|keep our|keep my|keep the current|keep the typography|keep the layout|keep the design|keep the font|keep the brand|current component|current design|same tokens|same brand|keep the existing|same routes|incumbent|keep it ours|do not rebrand|no rebrand|retain the brand|preserve the design|preserve the brand|preserve tokens|preserve the palette|dont change|do not change|design system|existing tokens|current tokens|existing components|keep everything looking")
+    let motion_scope = h.replace("reduced motion equivalent", "equivalent").replace("reduced motion fallback","fallback").replace("reduced motion alternative","alternative").replace("support reduced motion","support preferences").replace("reduced motion path","alternative")
+    let still = high || in_set(scene,"clarify|read") || any(motion_scope,"no animation|no animations|no motion|disable animation|disable motion|static only|reduced motion|motion sensitive|sensitive to motion|reduce motion|motion sickness|without motion|without animation|tone it down|zero motion|vestibular|no movement|cut the motion|cut motion|stop animating|dont animate|do not animate|prefers reduced motion|calm and still|no transitions|motion free")
+    let transient = any(h,"session only|in memory|no persistence|no storage|dont store|do not store|no saving|session scoped|reset on reload|reset after reload|clear it on refresh|clear on reload|clear after reload|resets on reload|dont save|never save|do not save|never store|ephemeral|no invented persistence|for this visit|this tab only|temporary note|no server|do not persist|dont persist|never persist|until reload|unsent draft|just this session")
+    let offline = any(h,"offline|flaky|loses coverage|loses connectivity|interrupted connection|lost reply|no reply|missing receipt|lost receipt|connection dies|network fails|signal drops|network drops|bad signal|intermittent|airplane mode|weak signal|connection drops|without internet|slow network|spotty|disconnected|poor connection")
+    let narrow = any(h,"phone|phones|mobile|small screen|small screens|touch|tablet|tablets|thumb|narrow|tiny screen|320|embedded|sidebar")
+    let keyboard = any(h,"keyboard|keyboard only|no mouse|without a mouse|cant use a mouse|screen reader|keys|limited mobility")
+    let showy = any(why,"3d|dramatic|spectacular|spin|spinning|parallax|confetti|immersive|cinematic|kinetic|animate|animation|delight|morph|celebrate|celebration|flashy|spring|bounce|glow|explosion|swipe to|animated")
+    let gesture = any(why,"drag|dragging|swiping|swipe|scrub|slide|sliding|gesture|pinch|hold|flick|long press|hover|tilt|pan")
+    let conflict = conflict_scope || (high && (showy || gesture || offline)) || (showy && still) || (transient && any(why, "sync|permanent|save forever|other devices|persist across|across devices"))
+    let uncertain = (scene=="search" && uncertain_lookup(why)) || scene == "clarify" || (b.first.value < 7 && first.is_empty() && !high) || (b.first.value == b.next.value && !high && !b.next.scene.is_empty())
+    let other = if b.first.scene == scene { b.next.scene.clone() } else { b.first.scene.clone() }
+    if !primary.is_empty() && primary==scene && in_set(other,"payment|control|remove") {other=""}
+    let subject = if first.is_empty() { compact(brief.trim(), 144) } else { compact(first.trim(), 144) }
+    let notes = Vec.new<str>()
+    if conflict_scope { notes.push("The requested change conflicts with the supplied authority. No live action. Use read-only evidence or a clearly labeled local handoff instead.") }
+    if any(fold("$boundaries ${std.text.join(strings(arg(context,"assets"))," ")}"),"asset rights|rights to|placeholder|placeholders|licensed|awaiting|provided only|real assets") { notes.push("Use a labeled stand-in until the owner confirms the asset and its rights. Never present it as proof.") }
+    if preserve { notes.push(if identity.is_empty() { "Retain existing routes, component names and tokens. Inventory them before changing presentation." } else { "Retain: ${compact(identity, 200)}" }) }
+    if transient { notes.push("Keep edits in this view only. Label the reset boundary; never imply durable storage.") }
+    if narrow {notes.push("At 320 CSS px and inside a narrow container, keep the task, direct destination and recovery controls in the same reading order. Test 200% text.")}
+    if transient && any(h,"reload|refresh|reopen") && in_set(scene,"search|filter") {notes.push("Back restores the working query within this tab. Reload returns to the default collection and clears temporary filters. Label both paths next to Reset.")}
+    if offline && !high && in_set(scene,"search|filter|read") {notes.push("Keep primary content, fallback fonts and assets local. Name the offline boundary and mark missing material; never invent a sync or a record.")}
+    if offline { notes.push(if high { "An interrupted response leaves the result unknown. Check the original request; never queue or retry it silently." } else { "Show the last available item and its freshness. Distinguish no connection from an empty collection." }) }
+    if proof { notes.push("Withhold unverified quotes, counts and logos. Use the working artifact or a sourced example instead.") }
+    if any(h, "forced colors|high contrast|distinguish|without color|severity dots|color only severity|color blind") { notes.push("Pair color with words and shape. Exercise the same route with system colors forced.") }
+    if any(h, "long identifiers|long names|long hashes|long labels|enlarged text|big text|zoom|localization|long text") { notes.push("Wrap long identifiers without dropping the disambiguating end. Check at 200% text size.") }
+    if any(h,"reload|after refresh|back button|deep link|going back") && !transient { notes.push("Specify which filters and position survive Back versus reload. Put non-sensitive shareable state in the URL only.") }
+    if !first.is_empty() && high && !any(s.first,"delete|pay|send|transfer|restart|review|confirm|remove|approve|release|deploy|change|purchase|cancel") { notes.push("The first supplied task does not authorize the consequential action. Confirm scope and permissions before implementation.") }
+    if any(h,"handoff|note|notes|draft") && !in_set(scene,"write|read") { notes.push("Keep the note with its object ID when focus or selection changes. Restore a draft only within the allowed lifetime.") }
+    if any(h,"no location access|without asking for location|without geolocation|without location access") { notes.push("Use a manual place search. Never request device location.") }
+    if any(h,"no password|without using a password|passwordless|without a password") {notes.push("Offer a supported passwordless method and an accessible recovery option, not a required password.")}
+    if any(h,"keyboard only|no mouse|cant use a mouse|without a mouse") { notes.push("Finish the whole sequence by keyboard, including secondary actions, not just the main button. Prove visible focus at every stop.") }
+    if any(h,"slow|flaky|interrupted|blank screen|loses connectivity") && !high { notes.push("Rehearse a late response after a newer interaction. Do not steal focus or replace the newer result.") }
+    let cues = b.first.cues.clone()
+    if scene != b.first.scene { cues = []; for word in p.split(" ") { if word.len() > 3 && !in_set(word,"help|make|build|from|into|that|with|this|when|your|need|want|have|what|like|give|just|them|then|able|more") && cues.len()<4 { cues.push(word.clone()) } } }
+    Intent { scene, second: other, cues, terms: why, high, still, preserve, transient, offline, proof, narrow, keyboard, showy, conflict, uncertain, gesture, subject, surface, authority, notes }
+}

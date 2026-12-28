@@ -11,31 +11,30 @@ Help people build interfaces with a point of view and a clear way through them. 
 
 ## Development
 
-The installed plugin has no third-party runtime dependencies. Use Python 3.10 or newer for the standalone tools; native integration requires a Hermes build with the documented registration methods.
+Keep all behavioral decisions and state models in Blood. Keep the host interfaces thin. Do not add a Python fallback. See [installation](INSTALL.md) for Linux, native build and optional Studio prerequisites. Use a trusted checkout and a private cache outside its root. Keep your control export independent.
 
 ```sh
-python -m venv .venv
-# Activate the environment using your platform's normal command.
-python -m pip install -e ".[dev]"
-python -m pytest tests -q
-python -m ruff check .
+make native check studio studio-check bench-tools
+make test PYTHON=python3
+python3 -m ruff check hardlight bindings validation tests __init__.py
+python3 -m ruff format --check hardlight bindings validation __init__.py
 ```
 
-Browser development is optional. Install the browser extra and a browser explicitly in your development environment; the plugin never installs one for you.
+Use pytest 9, packaging, Ruff and a suitable installed browser for the optional browser checks. Run `HARDLIGHT_BROWSER_TESTS=1 HARDLIGHT_CHROME=/absolute/path/to/chrome python3 -m pytest -q -m 'not native' tests validation` in a disposable home. Browser and MCP checks need their own host packages. Keep their installation separate from a runtime plugin installation. Build the optional wheel with `make wheel`; no editable root install.
 
-```sh
-python -m pip install -e ".[browser]"
-python -m playwright install chromium
-HARDLIGHT_BROWSER_TESTS=1 python -m pytest tests -q
-```
+The native integration test requires the real Hermes loader and a separate isolated `HOME` and `HERMES_HOME`. Never point tests at a production user directory. Run it with the Hermes interpreter, `HERMES_SOURCE` and `PYTHONPATH` pointing at the matching source, and pytest 9 available. Verify source and final extracted-package behavior separately. See [verification](docs/verification.md).
 
-On PowerShell, set `$env:HARDLIGHT_BROWSER_TESTS='1'` before running pytest. Installed Chrome is also supported. Consult `python -m hardlight --help` for the current CLI and browser options.
+## Change a tool declaration
 
-Native Hermes checks are a separate layer. They must run with an isolated `HOME` and `HERMES_HOME`, using the real plugin loader and tool dispatcher, not only a mock context. The native test module explains its opt-in/source-path requirements. Never point test installation or reload commands at your working profile.
+Treat `data/tools.json` as a versioned interface. Keep LF line endings. Validate the new schemas, intended names and required arguments against the manifest and old callers first. After review, derive the SHA-256, byte count and standard ZIP CRC-32 of the exact file. Update the CPython resource pin in `hardlight/_abi.py` and the Blood MCP pin and shape check in `engine/mcp.blood`. They detect accidental damage in different hosts; neither replaces release provenance. Test `validation/test_registration_integrity.py`, native discovery, a fresh build, malformed packets, an incompatible declaration, restore and repeated registration. Never update pins simply to turn a failure green.
+
+## Add an interaction
+
+Start with a new failure and the nearest case that should not trigger it. Preserve the original validation sets. Put public evidence in your own words and identify an exact source. Do not copy snippets, images, prompts or media. Label a guide as a guide. Give your competing rule a deterministic witness or report the limit. Reject a change that turns a missing observation into a pass. If the evidence count changes, update resource validation, tests and notes together.
 
 ## Add a design grammar
 
-Edit `data/atlas.json`; do not add another parallel style registry. Keep IDs stable and unique. Every grammar needs a specific compositional idea, typography roles, palette roles, material/asset treatment, meaningful motion, interaction behavior, mobile adaptation, use/avoid conditions and a signature move. Link source IDs to verified primary sources or clearly labeled visual inspiration.
+Edit `data/atlas.json` and update the engine and schema checks together. Do not add another parallel style registry. Keep IDs stable and unique. Every grammar needs a specific compositional idea, typography roles, palette roles, material/asset treatment, meaningful motion, interaction behavior, mobile adaptation, use/avoid conditions and a signature move. Link source IDs to verified primary sources or clearly labeled visual inspiration.
 
 A new color combination is not a new grammar. Show what changes about hierarchy, composition, information flow or interaction. Do not stereotype a culture, industry or audience into one aesthetic. Do not copy a site's text, code, logo, imagery or trade dress.
 

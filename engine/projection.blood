@@ -1,0 +1,17 @@
+namespace hardlight
+pub fn valid_projection(hlx: str) -> bool {
+    if hlx.is_empty() { return true }
+    if hlx.len()>4194304 || !hlx.starts_with("HLX2\t$REV\t2978\n") || !hlx.ends_with("\n") { return false }
+    let keys = Set.new<str>()
+    let mut_count: u64 = 0
+    for row in hlx.split("\n") {
+        if row.is_empty() || row=="HLX2\t$REV\t2978" { continue }
+        if row.len() > 4000 { return false }
+        let v = row.split("\t")
+        if v.len()!=12 || !code_ok(v[0]) || !in_set(v[1],"shots|motion|appsites|apps") || !valid_alias("${v[1]}/${v[2]}") || v[11].len()>384 || v[2].len()>32 || v[2].is_empty() || v[3].is_empty() || v[3].len()>128 || !in_set(v[5],"true|false") || !slug_ok(v[9]) || !keys.insert(v[0].clone()) { return false }
+        mut_count += 1
+    }
+    mut_count == 2978
+}
+
+test "no placeholder projection" {assert(!valid_projection("HLX2\t$REV\t2978\n"))}

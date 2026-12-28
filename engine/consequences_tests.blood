@@ -1,0 +1,29 @@
+namespace hardlight
+
+test "explicit double activation takes priority over a generic form failure" {
+    let save=interpret(parse(r#"{"brief":"People keep clicking twice on save."}"#))
+    assert(default_fault(save)=="duplicate")
+    let double=witness(lifecycle(save),default_fault(save))
+    assert(double.found && double.expected.requests==1 && double.counterexample.requests==2)
+    assert(compose(save).commit.contains("once"))
+}
+
+test "financial cancellation, reservation and conservative uncertainty" {
+    let payment=interpret(parse(r#"{"brief":"Let cashiers void a charge without losing the sale."}"#))
+    assert(payment.high && payment.still)
+    assert(compose(payment).anchor.contains("original"))
+    let split=interpret(parse(r#"{"brief":"Split a bill with three friends."}"#))
+    assert(split.high && compose(split).form.contains("share"))
+    let slot=interpret(parse(r#"{"brief":"Reserve a table with keyboard only"}"#))
+    assert(slot.scene=="schedule" && slot.keyboard)
+    let info=interpret(parse(r#"{"brief":"List card issuers. Do not move funds or freeze any account."}"#))
+    assert(!info.high)
+}
+
+test "allow an honest non-match and separate payment data from payments" {
+    assert(interpret(parse(r#"{"brief":"I want my work to look expensive."}"#)).scene=="clarify")
+    let log=interpret(parse(r#"{"brief":"Show historical payments as a chart"}"#))
+    assert(!log.high)
+    let surgery=interpret(parse(r#"{"brief":"Never show a medical diagnosis. Let me pick a date for an appointment."}"#))
+    assert(surgery.scene=="schedule" && !surgery.high)
+}

@@ -1,0 +1,87 @@
+// Two original 12-second procedural environments. No samples, microphone, or
+// audio before an explicit user gesture. Web Audio only transports the PCM.
+namespace hardlight.studio
+
+priv fn noise(mut seed: u64) -> f64 {
+    seed = (seed * 48271) % 2147483647
+    (seed.to_f64()/1073741823.5)-1.0
+}
+
+priv fn ring(t:f64, time:f64, frequency:f64, damping:f64) -> f64 {
+    if t<time { return 0.0 }
+    let at = t-time
+    let a = 2.0*std.f64.PI*frequency*at
+    let envelope = (1.0-std.f64.exp(-at*40.0))*std.f64.exp(-damping*at)
+    envelope*(std.f64.sin(a)+0.31*std.f64.sin(2.016*a)+0.14*std.f64.sin(3.73*a))
+}
+
+pub fn fill(track:u32, mut samples:[f32]) -> u32 {
+    if samples.len()!=288000 || track>1 { return 0 }
+    let seed:u64 = 74653+track.to_u64()*6701
+    let deep = 0.0
+    let mid = 0.0
+    let fine = 0.0
+    let last = 0.0
+    for i in 0..samples.len() {
+        let t = i.to_f64()/24000.0
+        let wind = noise(mut seed)
+        let air = noise(mut seed)
+        deep += (wind-deep)*0.024
+        mid += (wind-mid)*0.17
+        fine += (air-fine)*0.54
+        let phase = 2.0*std.f64.PI*t/12.0
+        let blend = 0.5-0.5*std.f64.cos(phase*2.0+0.44*std.f64.sin(3.0*phase))
+        let flicker = 0.5 + 0.5*std.f64.sin(phase*6.0+std.f64.sin(phase*7.0))
+        let sample = if track==0 {
+            let bells = 0.083*ring(t,0.82,230.3,1.3)+0.058*ring(t,1.47,344.6,1.14)+0.065*ring(t,6.22,230.5,1.21)+0.067*ring(t,8.57,461.2,1.35)
+            let swell = (0.25+0.17*blend)*deep + (0.012+0.037*flicker)*(mid-deep)
+            let horn = 0.017*(std.f64.sin(phase*1210.0)+std.f64.sin(phase*1815.0))*blend*blend
+            bells+swell+horn
+        } else {
+            let foam = 0.011+0.102*blend*blend*(0.7+0.3*flicker)
+            (0.22+0.40*blend)*deep + (0.05+0.108*blend)*(mid-deep) + foam*(fine-last*0.43)
+        }
+        last = fine
+        let edge = std.num.min(1.0,std.num.min(t,12.0-t)*11.0)
+        let smooth = edge*edge*(3.0-2.0*edge)
+        samples[i] = (smooth*std.num.clamp(sample,-0.8,0.8)).to_f32()
+    }
+    288000
+}
+
+@export("hl_sound") pub fn sound(track:u32,mut samples:[f32]) -> u32 {
+    fill(track,mut samples)
+}
+
+@export("hl_wave") pub fn wave(samples:[f32],mut out:[u8]) -> u64 {
+    if samples.len()!=288000 { return 0 }
+    let d = ""
+    for i in 0..240 {
+        let power = 0.0
+        for j in 0..1200 {
+            let v = samples[i*1200+j].to_f64()
+            power += v*v
+        }
+        let half = std.num.clamp((std.f64.sqrt(power/1200.0)*150.0).to_u64(),1,22)
+        d.push("M${i*4+2} ${23-half}v${half*2}")
+    }
+    hardlight.copy_out(d,mut out)
+}
+
+test "a silent failure cannot pass as synthesized audio" {
+    let mono = Vec.filled<f32>(288000,0.0)
+    let _ = fill(0,mut mono.items.slice_mut(0,288000))
+    let other = Vec.filled<f32>(288000,0.0)
+    let _ = fill(1,mut other.items.slice_mut(0,288000))
+    let a=0.0
+    let b=0.0
+    let cross=0.0
+    for i in 0..288000 {
+        let l=mono[i].to_f64()
+        let r=other[i].to_f64()
+        a+=l*l; b+=r*r; cross+=l*r
+        assert(std.f64.abs(l)<0.8 && std.f64.abs(r)<0.8)
+    }
+    assert(a>20.0 && b>20.0 && std.f64.abs(cross)<0.1*std.f64.sqrt(a*b))
+    assert(mono[0]==0.0 && std.f32.abs(other[287999])<0.0001)
+}

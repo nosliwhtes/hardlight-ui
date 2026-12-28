@@ -1,0 +1,337 @@
+namespace hardlight.library
+
+priv fn corrupt(kind: str) -> std.json.Value {
+    let b = std.json.object()
+    std.json.ObjectBuilder.push(mut b, "ok", std.json.Value.Bool { value: false })
+    std.json.ObjectBuilder.push(mut b, "error", std.json.Value.Str { value: std.text.concat("Shipped reference data unavailable or invalid (", std.text.concat(kind, ")")) })
+    std.json.ObjectBuilder.finish(move b)
+}
+
+priv fn is_object(v: std.json.Value) -> bool {
+    match v {
+        .Object { .. } => true,
+        _ => false,
+    }
+}
+
+priv fn is_null(v: std.json.Value) -> bool {
+    match v {
+        .Null => true,
+        _ => false,
+    }
+}
+
+priv fn is_false(v: std.json.Value) -> bool {
+    match v {
+        .Bool { value } => !value,
+        _ => false,
+    }
+}
+
+priv fn str_of(v: std.json.Value) -> Option<str> {
+    match v {
+        .Str { value } => Option.Some(value.clone()),
+        _ => Option.None,
+    }
+}
+
+priv fn list_len(v: std.json.Value) -> Option<u64> {
+    match v {
+        .List { items } => Option.Some(std.buf.len(items)),
+        _ => Option.None,
+    }
+}
+
+priv fn item_at(v: std.json.Value, i: u64) -> Option<std.json.Value> {
+    let e: std.json.Value = v.at(i) ?? return Option.None
+    Option.Some(e)
+}
+
+priv fn field_of(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    let f: std.json.Value = std.json.Value.get(v, key) ?? return Option.None
+    Option.Some(f)
+}
+
+priv fn topics_into(mut b: std.json.ObjectBuilder, key: str) {
+    let items: buf<std.json.Value> = std.buf.new<std.json.Value>()
+    std.buf.push(mut items, std.json.Value.Str { value: "index" })
+    std.buf.push(mut items, std.json.Value.Str { value: "atlas" })
+    std.buf.push(mut items, std.json.Value.Str { value: "style" })
+    std.buf.push(mut items, std.json.Value.Str { value: "workflow" })
+    std.buf.push(mut items, std.json.Value.Str { value: "navigation" })
+    std.buf.push(mut items, std.json.Value.Str { value: "states" })
+    std.buf.push(mut items, std.json.Value.Str { value: "typography" })
+    std.buf.push(mut items, std.json.Value.Str { value: "color" })
+    std.buf.push(mut items, std.json.Value.Str { value: "motion" })
+    std.buf.push(mut items, std.json.Value.Str { value: "review" })
+    std.buf.push(mut items, std.json.Value.Str { value: "systems" })
+    std.buf.push(mut items, std.json.Value.Str { value: "browser" })
+    std.buf.push(mut items, std.json.Value.Str { value: "layout" })
+    std.buf.push(mut items, std.json.Value.Str { value: "platform" })
+    std.buf.push(mut items, std.json.Value.Str { value: "performance" })
+    std.json.ObjectBuilder.push(mut b, key, std.json.Value.List { items: items })
+}
+
+priv fn is_topic(t: str) -> bool {
+    if t == "index" { return true }
+    if t == "atlas" { return true }
+    if t == "style" { return true }
+    if t == "workflow" { return true }
+    if t == "navigation" { return true }
+    if t == "states" { return true }
+    if t == "typography" { return true }
+    if t == "color" { return true }
+    if t == "motion" { return true }
+    if t == "review" { return true }
+    if t == "systems" { return true }
+    if t == "browser" { return true }
+    if t == "layout" { return true }
+    if t == "platform" { return true }
+    if t == "performance" { return true }
+    false
+}
+
+priv fn err_unknown_topic() -> std.json.Value {
+    let b = std.json.object()
+    std.json.ObjectBuilder.push(mut b, "ok", std.json.Value.Bool { value: false })
+    std.json.ObjectBuilder.push(mut b, "error", std.json.Value.Str { value: "Unknown topic; choose an available topic" })
+    topics_into(mut b, "topics")
+    std.json.ObjectBuilder.finish(move b)
+}
+
+priv fn styles_value(ids: Vec<str>) -> std.json.Value {
+    let items: buf<std.json.Value> = std.buf.new<std.json.Value>()
+    loop (i: u64 = 0) {
+        if i >= ids.len() { break std.json.Value.List { items: items } }
+        std.buf.push(mut items, std.json.Value.Str { value: ids[i].clone() })
+        continue(i + 1)
+    }
+}
+
+priv fn err_unknown_style(ids: Vec<str>) -> std.json.Value {
+    let b = std.json.object()
+    std.json.ObjectBuilder.push(mut b, "ok", std.json.Value.Bool { value: false })
+    std.json.ObjectBuilder.push(mut b, "error", std.json.Value.Str { value: "Unknown exact style ID" })
+    std.json.ObjectBuilder.push(mut b, "available_styles", styles_value(ids))
+    std.json.ObjectBuilder.finish(move b)
+}
+
+priv fn err_missing_style(ids: Vec<str>) -> std.json.Value {
+    let b = std.json.object()
+    std.json.ObjectBuilder.push(mut b, "ok", std.json.Value.Bool { value: false })
+    std.json.ObjectBuilder.push(mut b, "error", std.json.Value.Str { value: "topic style requires an exact style ID" })
+    std.json.ObjectBuilder.push(mut b, "available_styles", styles_value(ids))
+    std.json.ObjectBuilder.finish(move b)
+}
+
+priv fn collect_ids(styles: std.json.Value) -> Option<Vec<str>> {
+    let n: u64 = match list_len(styles) { .Some(n) => n, .None => { return Option.None } }
+    let ids: Vec<str> = Vec.new<str>()
+    loop (i: u64 = 0) {
+        if i >= n { break Option.Some(ids) }
+        let item: std.json.Value = match item_at(styles, i) { .Some(v) => v, .None => { return Option.None } }
+        let idv: std.json.Value = match field_of(item, "id") { .Some(v) => v, .None => { return Option.None } }
+        let s: str = match str_of(idv) { .Some(v) => v, .None => { return Option.None } }
+        ids.push(s)
+        continue(i + 1)
+    }
+}
+
+priv fn shipped(path:str, bound:u64) -> Option<str> needs {std.sys.Host} {
+    let dir=std.path.parent(path) ?? return .None
+    let meta=std.sys.Fs.stat(dir) ?? return .None
+    if !(meta.kind is .Dir) {return .None}
+    let bytes=std.sys.Fs.read_regular_bounded_nofollow(path,bound) ?? return .None
+    let s=bytes.to_str() ?? return .None
+    if s.is_empty() {return .None}
+    .Some(s)
+}
+
+pub fn load_atlas(base: str) -> std.json.Value needs { std.sys.Host } {
+    if base.is_empty() { return corrupt("IoError") }
+    if !base.starts_with("/") { return corrupt("IoError") }
+    let path: str = std.path.join(base, "data/atlas.json")
+    let .Some(bytes)=shipped(path,262144) else {return corrupt("IoError")}
+    let v=std.json.decode_value_bytes(bytes,16) ?? return corrupt("Bad")
+    if !is_object(v) || v.len()!=3 || hardlight.num(v,"schema_version",0)!=1 { return corrupt("Bad") }
+    let .Some(styles)=v.get_view("styles") else {return corrupt("NotFound")}
+    let .Some(sources)=v.get_view("sources") else {return corrupt("NotFound")}
+    if !styles.is_array() || styles.len()!=16 || !sources.is_array() || sources.len()<1 { return corrupt("Bad") }
+    let ids=Set.new<str>()
+    for i in 0..styles.len() {
+        let .Some(row)=styles.at_view(i) else {return corrupt("Bad")}
+        let id=hardlight.txt(row,"id","")
+        if id.is_empty() || !ids.insert(id.clone()) || !hardlight.has(row,"source_ids") || !hardlight.has(row,"palette") {return corrupt("Bad")}
+    }
+    v
+}
+
+pub fn style_from(atlas: std.json.Value, id: str) -> std.json.Value {
+    let styles: std.json.Value = match field_of(atlas, "styles") { .Some(v) => v, .None => { return corrupt("NotFound") } }
+    let n: u64 = match list_len(styles) { .Some(k) => k, .None => { return corrupt("Bad") } }
+    let ids: Vec<str> = Vec.new<str>()
+    let sel: Option<std.json.Value> = Option.None
+    loop (i: u64 = 0) {
+        if i >= n { break 0u64 }
+        let item: std.json.Value = match item_at(styles, i) { .Some(v) => v, .None => { return corrupt("Bad") } }
+        let idv: std.json.Value = match field_of(item, "id") { .Some(v) => v, .None => { return corrupt("Bad") } }
+        let s: str = match str_of(idv) { .Some(v) => v, .None => { return corrupt("Bad") } }
+        if s == id { sel = Option.Some(item) }
+        ids.push(s)
+        continue(i + 1)
+    }
+    if sel is .Some(held) {
+        let selected: std.json.Value = held.clone()
+        let sources: std.json.Value = match field_of(atlas, "sources") { .Some(x) => x, .None => { return corrupt("NotFound") } }
+        let want: std.json.Value = match field_of(selected, "source_ids") { .Some(x) => x, .None => { return corrupt("NotFound") } }
+        let want_ids: Vec<str> = Vec.new<str>()
+        let m: u64 = match list_len(want) { .Some(k) => k, .None => { return corrupt("Bad") } }
+        loop (j: u64 = 0) {
+            if j >= m { break 0u64 }
+            let w: std.json.Value = match item_at(want, j) { .Some(x) => x, .None => { return corrupt("Bad") } }
+            let ws: str = match str_of(w) { .Some(x) => x, .None => { return corrupt("Bad") } }
+            want_ids.push(ws)
+            continue(j + 1)
+        }
+        let sn: u64 = match list_len(sources) { .Some(k) => k, .None => { return corrupt("Bad") } }
+        let out: buf<std.json.Value> = std.buf.new<std.json.Value>()
+        loop (k: u64 = 0) {
+            if k >= sn { break 0u64 }
+            let src: std.json.Value = match item_at(sources, k) { .Some(x) => x, .None => { return corrupt("Bad") } }
+            let sid: std.json.Value = match field_of(src, "id") { .Some(x) => x, .None => { return corrupt("Bad") } }
+            let ss: str = match str_of(sid) { .Some(x) => x, .None => { return corrupt("Bad") } }
+            if want_ids.contains(ss) { std.buf.push(mut out, src) }
+            continue(k + 1)
+        }
+        let r = std.json.object()
+        std.json.ObjectBuilder.push(mut r, "ok", std.json.Value.Bool { value: true })
+        std.json.ObjectBuilder.push(mut r, "topic", std.json.Value.Str { value: "style" })
+        std.json.ObjectBuilder.push(mut r, "style", selected)
+        std.json.ObjectBuilder.push(mut r, "sources", std.json.Value.List { items: out })
+        return std.json.ObjectBuilder.finish(move r)
+    }
+    err_unknown_style(ids)
+}
+
+priv fn index_result(move atlas: std.json.Value) -> std.json.Value {
+    let styles: std.json.Value = match field_of(atlas, "styles") { .Some(v) => v, .None => { return corrupt("NotFound") } }
+    let n: u64 = match list_len(styles) { .Some(k) => k, .None => { return corrupt("Bad") } }
+    let out: buf<std.json.Value> = std.buf.new<std.json.Value>()
+    loop (i: u64 = 0) {
+        if i >= n { break 0u64 }
+        let item: std.json.Value = match item_at(styles, i) { .Some(v) => v, .None => { return corrupt("Bad") } }
+        let idv: std.json.Value = match field_of(item, "id") { .Some(v) => v, .None => { return corrupt("Bad") } }
+        let namev: std.json.Value = match field_of(item, "name") { .Some(v) => v, .None => { return corrupt("Bad") } }
+        let famv: std.json.Value = match field_of(item, "family") { .Some(v) => v, .None => { return corrupt("Bad") } }
+        let surv: std.json.Value = match field_of(item, "surfaces") { .Some(v) => v, .None => { return corrupt("Bad") } }
+        let p = std.json.object()
+        std.json.ObjectBuilder.push(mut p, "id", idv)
+        std.json.ObjectBuilder.push(mut p, "name", namev)
+        std.json.ObjectBuilder.push(mut p, "family", famv)
+        std.json.ObjectBuilder.push(mut p, "surfaces", surv)
+        std.buf.push(mut out, std.json.ObjectBuilder.finish(move p))
+        continue(i + 1)
+    }
+    let b = std.json.object()
+    std.json.ObjectBuilder.push(mut b, "ok", std.json.Value.Bool { value: true })
+    std.json.ObjectBuilder.push(mut b, "topic", std.json.Value.Str { value: "index" })
+    topics_into(mut b, "topics")
+    std.json.ObjectBuilder.push(mut b, "styles", std.json.Value.List { items: out })
+    std.json.ObjectBuilder.finish(move b)
+}
+
+priv fn atlas_result(move atlas: std.json.Value) -> std.json.Value {
+    match atlas {
+        .Object { keys, values } => {
+            let b = std.json.object()
+            std.json.ObjectBuilder.push(mut b, "ok", std.json.Value.Bool { value: true })
+            std.json.ObjectBuilder.push(mut b, "topic", std.json.Value.Str { value: "atlas" })
+            loop (i: u64 = 0) {
+                if i >= std.buf.len(keys) { break std.json.ObjectBuilder.finish(move b) }
+                std.json.ObjectBuilder.push(mut b, std.buf.get(keys, i).clone(), std.buf.get(values, i).clone())
+                continue(i + 1)
+            }
+        },
+        _ => corrupt("Bad"),
+    }
+}
+
+priv fn file_result(base: str, topic: str) -> std.json.Value needs { std.sys.Host } {
+    let path: str = std.path.join(base, std.path.join("references", std.text.concat(topic, ".md")))
+    let .Some(text)=shipped(path,131072) else {return corrupt("IoError")}
+    let b = std.json.object()
+    std.json.ObjectBuilder.push(mut b, "ok", std.json.Value.Bool { value: true })
+    std.json.ObjectBuilder.push(mut b, "topic", std.json.Value.Str { value: topic.clone() })
+    std.json.ObjectBuilder.push(mut b, "content", std.json.Value.Str { value: text })
+    std.json.ObjectBuilder.finish(move b)
+}
+
+priv fn platform_result(base: str) -> std.json.Value needs { std.sys.Host } {
+    let cpath: str = std.path.join(base, std.path.join("references", "platform.md"))
+    let .Some(content)=shipped(cpath,131072) else {return corrupt("IoError")}
+    let lpath: str = std.path.join(base, "data/platform-features.json")
+    let .Some(ltext)=shipped(lpath,131072) else {return corrupt("IoError")}
+    let ledger: std.json.Value = std.json.decode<std.json.Value>(ltext) ?? return corrupt("Bad")
+    let schema: std.json.Value = match field_of(ledger, "schema_version") { .Some(v) => v, .None => { return corrupt("NotFound") } }
+    let feats: std.json.Value = match field_of(ledger, "features") { .Some(v) => v, .None => { return corrupt("NotFound") } }
+    if !feats.is_array() || feats.len()==0 || schema.as_u64()!=.Some(1) {return corrupt("Bad")}
+    let b = std.json.object()
+    std.json.ObjectBuilder.push(mut b, "ok", std.json.Value.Bool { value: true })
+    std.json.ObjectBuilder.push(mut b, "topic", std.json.Value.Str { value: "platform" })
+    std.json.ObjectBuilder.push(mut b, "content", std.json.Value.Str { value: content })
+    std.json.ObjectBuilder.push(mut b, "schema_version", schema)
+    std.json.ObjectBuilder.push(mut b, "features", feats)
+    std.json.ObjectBuilder.finish(move b)
+}
+
+pub fn reference(base: str, args: std.json.Value) -> str needs { std.sys.Host } {
+    let topic: str = "index"
+    let topic_bad: bool = false
+    let style_id: str = ""
+    let has_style: bool = false
+    let style_bad: bool = false
+    if !is_object(args) {
+        topic_bad = true
+    } else {
+        let tf: Option<std.json.Value> = field_of(args, "topic")
+        if tf is .Some(tv) {
+            let t: Option<str> = str_of(tv)
+            if t is .Some(s) { topic = s } else { topic_bad = true }
+        }
+        let sf: Option<std.json.Value> = field_of(args, "style")
+        if sf is .Some(sv) {
+            if is_null(sv) {
+                sv
+            } else {
+                let s2: Option<str> = str_of(sv)
+                if s2 is .Some(x) {
+                    has_style = true
+                    style_id = x
+                } else {
+                    style_bad = true
+                }
+            }
+        }
+    }
+    if topic_bad { return std.json.encode(err_unknown_topic()) }
+    if !is_topic(topic) { return std.json.encode(err_unknown_topic()) }
+    let atlas: std.json.Value = load_atlas(base)
+    let okv: Option<std.json.Value> = field_of(atlas, "ok")
+    if okv is .Some(ov) {
+        if is_false(ov) { return std.json.encode(atlas) }
+    }
+    let styles: std.json.Value = match field_of(atlas, "styles") { .Some(v) => v, .None => { return std.json.encode(corrupt("NotFound")) } }
+    let ids: Vec<str> = match collect_ids(styles) { .Some(v) => v, .None => { return std.json.encode(corrupt("Bad")) } }
+    if style_bad { return std.json.encode(err_unknown_style(ids)) }
+    if has_style {
+        if !ids.contains(style_id) { return std.json.encode(err_unknown_style(ids)) }
+    }
+    if topic == "index" { return std.json.encode(index_result(move atlas)) }
+    if topic == "atlas" { return std.json.encode(atlas_result(move atlas)) }
+    if topic == "style" {
+        if !has_style { return std.json.encode(err_missing_style(ids)) }
+        return std.json.encode(style_from(atlas, style_id))
+    }
+    if topic == "platform" { return std.json.encode(platform_result(base)) }
+    std.json.encode(file_result(base, topic))
+}

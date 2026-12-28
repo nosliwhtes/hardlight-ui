@@ -1,0 +1,34 @@
+// Differential harness only. The oracle and this program share one transport
+// sentinel for invalid envelopes. Valid requests call the actual Blood units.
+namespace parity
+
+pub fn port_parity(input:str,base:str) -> str needs {std.sys.Host,hardlight.paint.LibM} {
+    let env=hardlight.read_object(input)
+    let a=hardlight.arg(env,"args")
+    let op=hardlight.txt(env,"tool","")
+    if !a.is_object() {return "invalid"}
+    // Python **kwargs rejects misspelled names before dispatch, too.
+    let keys=match op {"reference"=>"topic|style", "contrast"=>"pairs", "navigation"=>"pages|tasks|home", "direction"=>"brief|surface|authority|styles|context", _=>return "invalid"}
+    if !hardlight.wrong_key(a,keys).is_empty() {return "invalid"}
+    if op=="reference" {return hardlight.library.reference(base,a)}
+    if op=="contrast" && hardlight.has(a,"pairs") {return hardlight.paint.contrast(hardlight.arg(a,"pairs"))}
+    if op=="navigation" && hardlight.has(a,"pages") && hardlight.has(a,"tasks") {
+        return try { hardlight.nav.analyze(a)? } catch {std.json.Bad{..}=>"invalid"}
+    }
+    if op=="direction" && hardlight.has(a,"brief") {return hardlight.direction.make(a,hardlight.library.load_atlas(base))}
+    "invalid"
+}
+
+pub fn main() -> u8 needs {std.sys.Host} fails {std.sys.IoError,std.Malformed} {
+    provide {hardlight.paint.LibM} {
+        let input=std.sys.Stdio.read_all_bytes(2097152)?.to_str()?
+        let root=std.sys.Env.var("HARDLIGHT_CANDIDATE") ?? ""
+        if root.is_empty() {std.sys.Stdio.eprintln("Set HARDLIGHT_CANDIDATE to the absolute candidate directory");return 2}
+        std.sys.Stdio.write_out(port_parity(input,root))?
+        0u8
+    }
+}
+
+test "no implicit operation" {
+    provide {std.sys.Host,hardlight.paint.LibM} {assert(port_parity("{}",".")=="invalid")}
+}

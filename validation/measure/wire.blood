@@ -1,0 +1,51 @@
+// Replay the original Python responses through the actual released executable,
+// not just the narrower Blood Anything unit. This program runs synthetic inputs
+// only. No envelope may select an inspection root, executable or CLI operation.
+namespace measure.wire
+
+priv fn value(row:std.json.Value, name:str) -> str { (row.get(name) ?? std.json.Value.Null).as_str() ?? "" }
+priv fn invoke(exe:str, line:str) -> std.sys.Output needs {std.sys.Host} fails {std.sys.IoError} {
+    let cmd=std.sys.command(exe)
+    cmd.timeout_ns=7000000000
+    std.sys.arg(mut cmd,"--stdio")
+    let child=std.sys.spawn_io(cmd,std.sys.SpawnOptions {stdin:.Pipe,stdout:.Capture,stderr:.Capture,own_group:true,reset_sigpipe:true,detached:false})?
+    let sent=try {std.sys.IoChild.write_all(mut child,line)?;true} catch {std.sys.IoError{..}=>false}
+    if !sent {std.sys.IoChild.abort(move child);assert(false)}
+    std.sys.IoChild.close(move child)?
+}
+
+pub fn main() -> u8 needs {std.sys.Host} fails {std.sys.IoError,std.Malformed,std.json.Bad} {
+    let args=std.os.args()
+    if args.len()!=2 || !args[0].starts_with("/") || !args[1].starts_with("/") {std.sys.Stdio.eprintln("wire ABS_BIN_HARDLIGHT ABS_FROZEN_CASES_JSONL");return 2}
+    let records=std.sys.Fs.read_regular_bounded_nofollow(args[1],2000000)?.to_str()?
+    let ids=Set.new<str>()
+    let valid:u64=0;let refused:u64=0;let edge:u64=0;let exact:u64=0;let errors:u64=0
+    for line in records.lines() {
+        let row=std.json.Value.parse(line)?
+        let body=value(row,"input")
+        let expected=value(row,"expected")
+        let id=value(row,"id")
+        assert(!id.is_empty() && ids.insert(id.clone()) && body.len()<=4096)
+        let envelope=std.json.Value.parse(body) ?? std.json.Value.Null
+        let op=value(envelope,"tool")
+        assert(!envelope.is_object() || op=="reference" || op=="direction" || op=="navigation" || op=="contrast" || op.is_empty())
+        let result=invoke(args[0],body)?
+        let got=std.json.Value.parse(result.stdout)?
+        let ok=(got.get("ok") ?? std.json.Value.Null).as_bool() ?? false
+        let code:u8=if ok {0} else {1}
+        assert(result.status==std.sys.Exit.Code(code) && !result.timed_out && result.stderr.is_empty())
+        if expected=="invalid" {
+            assert(!ok && !value(got,"error").is_empty())
+            edge+=1
+        } else {
+            let same=std.json.Value.parse(expected)?
+            if result.stdout=="$expected\n" {exact+=1}
+            if got!=same {errors+=1;std.sys.Stdio.eprintln("$id ($op) differs")}
+            if ok {valid+=1} else {refused+=1}
+        }
+    }
+    let w=std.json.Writer.new();w.begin_object();w.field("records",ids.len());w.field("ok_responses",valid);w.field("error_responses",refused);w.field("invalid_envelopes",edge)
+    w.field("parsed_mismatches",errors);w.field("exact_json_plus_newline",exact);w.end_object();std.sys.Stdio.write_out("${w.finish()}\n")?
+    if valid==0 || refused==0 || edge==0 || errors!=0 {return 1}
+    0
+}

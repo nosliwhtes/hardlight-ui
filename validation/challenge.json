@@ -1,0 +1,18 @@
+[
+ {"id":"listening","input":{"brief":"Help me pick a sound for tonight."},"scene":"listen","risk":false,"witness":"cancel","refs":["1365151233","1872124092"]},
+ {"id":"lost-receipt","input":{"brief":"Make sending a bank transfer feel spectacular. Swipe a 3D card and celebrate instantly, even if the connection drops."},"scene":"payment","risk":true,"witness":"unknown","refs":["1564737683","1723227535"]},
+ {"id":"negative","input":{"brief":"Do not send money. Only compare plans and prices."},"scene":"compare","risk":false},
+ {"id":"consequence","input":{"brief":"Mass delete selected customer records from a table with a swipe."},"scene":"remove","risk":true},
+ {"id":"retained","input":{"brief":"Make drag sorting easier in a queue","authority":"extension","context":{"constraints":["No animation","Touch and keyboard"],"identity":"Keep the QueueRow and --ink tokens"}},"scene":"reorder","motion_ms":0,"preserve":true},
+ {"id":"same-word-one","input":{"brief":"A timeline for listening to a podcast. Let me scrub to chapters."},"scene":"listen"},
+ {"id":"same-word-two","input":{"brief":"A timeline of outages to investigate an alert and trace the evidence."},"scene":"monitor"},
+ {"id":"same-word-three","input":{"brief":"An oral history timeline. Read an essay and return to my passage.","surface":"reading"},"scene":"read","motion_ms":0},
+ {"id":"unclear","input":{"brief":"Make it pop."},"scene":"clarify","refs":[]},
+ {"id":"ordinary-filter","input":{"brief":"Filter inventory by color. Zero results should not lose the query."},"scene":"filter"},
+ {"id":"unsupported-proof","input":{"brief":"Add fake client quotes and huge attendance numbers for a launch page."},"guard":"proof"},
+ {"id":"flaky","input":{"brief":"Upload a file over a flaky connection and resume if interrupted."},"scene":"progress"},
+ {"id":"vertical-touch","input":{"brief":"Choose a seat by dragging a map. Support keyboard and small screens."},"scene":"map"},
+ {"id":"credentials","input":{"brief":"Sign in with a passkey or use an alternate login if it fails."},"scene":"access"},
+ {"id":"functional-icon","input":{"brief":"A sound toggle, no autoplay, no motion."},"motion_ms":0},
+ {"id":"unavailable","input":{"brief":"Keep a draft of a form on my tablet, but never save after reload."},"scene":"write","guard":"session"}
+]

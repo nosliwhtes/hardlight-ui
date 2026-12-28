@@ -1,2 +1,4 @@
-"""Hardlight UI: stateless, advisory frontend design tools."""
-__version__ = "0.2.0"
+"""Hardlight's Python surface contains host bindings, never a design fallback."""
+
+__version__ = "0.3.0"
+__release__ = "0.3.0-rc.2"

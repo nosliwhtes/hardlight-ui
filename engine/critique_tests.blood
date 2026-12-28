@@ -1,0 +1,91 @@
+namespace hardlight.critique.tests
+priv fn run(p: str, t: str) -> str { hardlight.critique.examine(p, t) }
+test "empty-is-clean" {
+    let r = run("x.html", "<!doctype html><html><head><title>t</title></head><body><h1>Hi</h1><a href=\"/a\">Start the demo</a></body></html>")
+    assert r == "[]"
+}
+test "lorem-flagged" {
+    let r = run("bad.html", "<p>Lorem ipsum dolor sit amet, consectetur.</p>")
+    assert r.contains("boilerplate-copy")
+    assert r.contains("\"line\":1")
+    assert !r.contains("Lorem")
+}
+test "faux-stats" {
+    let r = run("s.html", "<h2>World-class platform</h2><p>up 72% with no source given</p>")
+    assert r.contains("faux-stats")
+    assert !r.contains("World-class")
+    assert !r.contains("72%")
+}
+test "uniform-cards" {
+    let t = "<div class=\"card x\"></div>\n<div class=\"card x\"></div>\n<div class=\"card x\"></div>\n<div class=\"card x\"></div>\n<div class=\"card x\"></div>\n<div class=\"card x\"></div>\n<div class=\"card x\"></div>\n<div class=\"card x\"></div>"
+    let r = run("c.html", t)
+    assert r.contains("uniform-layout")
+}
+test "motion-all" {
+    let r = run("m.css", ".a { transition: all 300ms ease; }")
+    assert r.contains("blanket-motion")
+}
+test "motion-guard-clean" {
+    let r = run("g.css", "@media(prefers-reduced-motion:reduce){.a{transition:none}}.a{transition:color 120ms}")
+    assert r == "[]"
+}
+test "keyframes-unguarded" {
+    let r = run("k.css", "@keyframes spin{from{opacity:0}to{opacity:1}}.a{animation:spin 1s}")
+    assert r.contains("blanket-motion")
+}
+test "hover-only" {
+    let r = run("h.css", ".btn:hover{color:red}")
+    assert r.contains("hover-only-action")
+}
+test "hover-with-focus-clean" {
+    let r = run("f.css", ".btn:hover{color:red}.btn:focus-visible{outline:2px solid}")
+    assert r == "[]"
+}
+test "tiny-text" {
+    let r = run("t.css", ".fine{font-size:9px}")
+    assert r.contains("illegible-tiny-text")
+}
+test "tiny-ten-flagged" {
+    let r = run("t.css", ".fine{font-size:10px}")
+    assert r.contains("illegible-tiny-text")
+}
+test "normal-text-clean" {
+    let r = run("n.css", ".body{font-size:16px}")
+    assert r == "[]"
+}
+test "generic-label-repeat" {
+    let t = "<button>Click here</button>\n<button>Click here</button>\n<button>Click here</button>\n<button>Click here</button>"
+    let r = run("b.html", t)
+    assert r.contains("boilerplate-copy")
+}
+test "distinct-labels-clean" {
+    let t = "<button>Open the atlas job</button>\n<button>Close the dialog</button>"
+    let r = run("d.html", t)
+    assert r == "[]"
+}
+test "cap-ten" {
+    let t = "<p>click here</p>\n<p>click here</p>\n<p>click here</p>\n<p>click here</p>\n<p>click here</p>\n<p>click here</p>\n<p>click here</p>\n<p>click here</p>\n<p>click here</p>\n<p>click here</p>\n<p>click here</p>\n<p>click here</p>\n<a>click here</a>\n<a>click here</a>\n<a>click here</a>\n<a>click here</a>\n<a>click here</a>"
+    let r = run("z.html", t)
+    let n = std.text.count(r, "\"rule\"")
+    assert n <= 10
+}
+test "no-beauty-score" {
+    let r = run("p.html", "<div class=\"plain\"><p>Ordinary but complete content with a real sentence.</p></div>")
+    assert !r.contains("beauty")
+    assert r == "[]"
+}
+test "skips-script" {
+    let t = "<script>var x = \"lorem ipsum transition: all\";</script><p>Real content here.</p>"
+    let r = run("s2.html", t)
+    assert r == "[]"
+}
+test "unicode-safe" {
+    let r = run("u.html", "<p>Real text with accents and words here</p>")
+    assert r == "[]"
+}
+
+test "card-grid-flagged" {
+    let t = "<div class=\"card\"><style>.grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}</style><div class=\"card\"></div><div class=\"card\"></div><div class=\"card\"></div><div class=\"card\"></div><div class=\"card\"></div><div class=\"card\"></div><div class=\"card\"></div>"
+    let r = run("g.html", t)
+    assert r.contains("uniform-layout")
+}

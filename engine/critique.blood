@@ -1,0 +1,225 @@
+// A warning points to a decision worth checking. Never assert the author's
+// identity or turn a count of aesthetic conventions into a quality score.
+namespace hardlight.critique
+@derive(std.Json) pub struct Finding { rule:str, path:str, line:u64, evidence:str, recovery:str, why:str }
+priv fn lowstr(s:str) -> str { std.text.ascii_lower_str(s) }
+priv fn push_find(mut out: Vec<Finding>, move rule: str, path: str, line: u64, move evidence: str, move recovery: str, move why: str) {
+    if out.len() >= 10 { return }
+    let f = Finding { rule: move rule, path: path.clone(), line, evidence: move evidence, recovery: move recovery, why: move why }
+    out.push(move f)
+}
+priv fn scan_label(line: str, line_no: u64, mut vals: Vec<str>, mut hits: Vec<u64>, mut lns: Vec<u64>) {
+    let l = lowstr(line)
+    scan_label_tag(l, "<button", "</button>", line_no, mut vals, mut hits, mut lns)
+    scan_label_tag(l, "<a ", "</a>", line_no, mut vals, mut hits, mut lns)
+}
+priv fn scan_label_tag(l: str, open: str, close: str, line_no: u64, mut vals: Vec<str>, mut hits: Vec<u64>, mut lns: Vec<u64>) {
+    let n = std.text.len(l)
+    if n == 0 { return }
+    loop (pos: u64 = 0) {
+        let a = try { std.text.find_from(l, open, pos)? } catch { std.NotFound { .. } => break }
+        let gt = try { std.text.find_from(l, ">", a)? } catch { std.NotFound { .. } => break }
+        let c = try { std.text.find_from(l, close, gt)? } catch { std.NotFound { .. } => break }
+        if c > gt + 1 {
+            let inner = l[gt + 1..c]
+            let t = std.text.trim(inner)
+            if std.text.len(t) > 0 && std.text.len(t) <= 40 {
+                let tagged = strip_inner_tags(t)
+                let tt = std.text.trim(tagged)
+                if std.text.len(tt) > 0 {
+                    bump_label(tt, line_no, mut vals, mut hits, mut lns)
+                }
+            }
+        }
+        let nx = c + std.text.len(close)
+        if nx >= n { break }
+        continue(nx)
+    }
+}
+priv fn strip_inner_tags(s: str) -> str {
+    let n = std.text.len(s)
+    let b = ""
+    loop (i: u64 = 0) {
+        if i >= n { break b.clone() }
+        let c = std.text.byte(s, i)
+        if c == 60 {
+            let nx = try { std.text.find_from(s, ">", i)? } catch { std.NotFound { .. } => break b.clone() }
+            let nn = nx + 1
+            if nn >= n { break b.clone() }
+            continue(nn)
+        }
+        let j = i + 1
+        for k in i..n {
+            if std.text.byte(s, k) == 60 { j = k; break } else { j = k + 1 }
+        }
+        b.push(s[i..j])
+        if j >= n { break b.clone() }
+        continue(j)
+    }
+}
+priv fn bump_label(t: str, line_no: u64, mut vals: Vec<str>, mut hits: Vec<u64>, mut lns: Vec<u64>) {
+    for i in 0..vals.len() {
+        if vals[i] == t {
+            hits[i] = hits[i] + 1
+            return
+        }
+    }
+    if vals.len() >= 40 { return }
+    vals.push(t.clone())
+    hits.push(1)
+    lns.push(line_no)
+}
+priv fn scan_class(line: str, line_no: u64, mut vals: Vec<str>, mut lns: Vec<u64>) {
+    let l = lowstr(line)
+    grab_attr(l, "class=\"", mut vals, mut lns, line_no)
+    grab_attr(l, "classname=\"", mut vals, mut lns, line_no)
+}
+priv fn grab_attr(l: str, attr: str, mut vals: Vec<str>, mut lns: Vec<u64>, line_no: u64) {
+    let n = std.text.len(l)
+    if n == 0 { return }
+    let alen = std.text.len(attr)
+    loop (pos: u64 = 0) {
+        let a = try { std.text.find_from(l, attr, pos)? } catch { std.NotFound { .. } => break }
+        let vs = a + alen
+        if vs >= n { break }
+        let q = try { std.text.find_from(l, "\"", vs)? } catch { std.NotFound { .. } => break }
+        if q > vs && q - vs <= 80 {
+            let v = l[vs..q]
+            if vals.len() < 300 {
+                vals.push(v.clone())
+                lns.push(line_no)
+            }
+        }
+        let nx = q + 1
+        if nx >= n { break }
+        continue(nx)
+    }
+}
+priv fn is_generic(t: str) -> bool {
+    if t == "click here" { true }
+    else if t == "read more" { true }
+    else if t == "learn more" { true }
+    else if t == "submit" { true }
+    else if t == "click" { true }
+    else if t == "more" { true }
+    else if t == "ok" { true }
+    else { false }
+}
+
+// Match ASCII delimiters only and preserve source line numbers while removing
+// comments and script bodies. Embedded style rules still need review.
+priv fn visible(source:str) -> str {
+    let s=lowstr(source)
+    let clean=""
+    let i:u64=0
+    let from:u64=0
+    while i<s.len() {
+        let c=s.byte(i)
+        let stop=if c==60 && std.text.matches_at(s,i,"<!--") {"-->"}
+            else if c==60 && std.text.matches_at(s,i,"<script") {"</script>"}
+            else if c==47 && std.text.matches_at(s,i,"/*") {"*/"}
+            else {""}
+        if stop.is_empty() {i+=1;continue}
+        clean.push(s[from..i]);clean.push(" ")
+        let end=try {s.find_from(stop,i)?+stop.len()} catch {std.NotFound{..}=>s.len()}
+        for j in i..end { if s.byte(j)==10 {clean.push("\n")} }
+        i=end;from=end
+    }
+    clean.push(s[from..s.len()]);clean
+}
+
+priv fn tiny(css:str) -> bool {
+    let pos:u64=0
+    while pos<css.len() {
+        let a=try { css.find_from("font-size:",pos)? } catch {std.NotFound{..}=>break}
+        let start=a+10
+        pos=start
+        while pos<css.len() && (std.text.is_ascii_digit(css.byte(pos)) || css.byte(pos)==46) {pos+=1}
+        if pos>start && pos-start<10 && std.text.matches_at(css,pos,"px") {
+            let size=try {std.num.parse_f64(css[start..pos])?} catch {std.Malformed{..}=>continue}
+            if size>0.0 && size<12.0 {return true}
+        }
+    }
+    false
+}
+
+priv fn before_text(s:str) -> str {
+    let out=""
+    let i:u64=0
+    let begin:u64=0
+    let tag=false
+    while i<s.len() {
+        if s.byte(i)==60 && !tag {out.push(s[begin..i]);out.push(" ");tag=true}
+        else if s.byte(i)==62 && tag {begin=i+1;tag=false}
+        i+=1
+    }
+    if !tag {out.push(s[begin..s.len()])}
+    out
+}
+
+pub fn examine(path:str,text:str) -> str {
+    let clean=visible(text)
+    let lines=clean.lines()
+    let out=Vec.new<Finding>()
+    let names=Vec.new<str>(); let counts=Vec.new<u64>(); let label_lines=Vec.new<u64>()
+    let classes=Vec.new<str>();let class_lines=Vec.new<u64>()
+    let line_no:u64=0
+    let filler:u64=0;let hype:u64=0;let number:u64=0;let claims:u64=0
+    let font:u64=0;let blanket:u64=0;let motion:u64=0;let hover:u64=0;let inert:u64=0
+    let focus=false;let reduced=false;let grids=false;let transitions:u64=0
+    let cite=false
+    for line in lines {
+        line_no+=1
+        let css=line.replace(" ","").replace("\t","")
+        if line.contains("<button") || line.contains("<a ") {scan_label(line,line_no,mut names,mut counts,mut label_lines)}
+        if line.contains("class") {scan_class(line.replace("'","\""),line_no,mut classes,mut class_lines)}
+        if line.contains("<div") && line.contains("onclick") && !(line.contains("role=") || line.contains("tabindex=") || line.contains("onkeydown")) && inert==0 {inert=line_no}
+        if (css.contains("transition:all") || css.contains("transition-property:all")) && blanket==0 {blanket=line_no}
+        if css.contains("@keyframes") && motion==0 {motion=line_no}
+        if css.contains("transition:") {transitions+=1; if transitions==5 && motion==0 {motion=line_no}}
+        if css.contains(":hover") && hover==0 {hover=line_no}
+        if css.contains(":focus") {focus=true}
+        if css.contains("prefers-reduced-motion") {reduced=true}
+        if css.contains("grid-template-columns:repeat(auto-") {grids=true}
+        if font==0 && line.contains("font-size") && tiny(css) {font=line_no}
+        let prose=before_text(line)
+        if filler==0 && (prose.contains("lorem ipsum") || prose.contains("fixme:") || prose.contains("todo:") || prose.contains("placeholder text")) {filler=line_no}
+        if line.contains("<cite") || prose.contains("source:") || prose.contains("sample size") || line.contains("data-source=") {cite=true}
+        if prose.contains("world-class") || prose.contains("world class") || prose.contains("cutting-edge") || prose.contains("next-gen") || prose.contains("revolutionary") || prose.contains("best in class") || prose.contains("industry leading") || prose.contains("guaranteed") {hype+=1;claims=line_no}
+        if (prose.contains("%") && !prose.contains(":")) || prose.contains("10,000+") || prose.contains("10000+") || prose.contains("1,000,000+") || prose.contains("100000+") {number=line_no}
+    }
+    if filler!=0 {
+        push_find(mut out,"boilerplate-copy",path,filler,"Placeholder or editing marker in visible prose.","Name the actual object, audience and next useful step.","Test wrapping and comprehension with the content that ships.")
+    }
+    for i in 0..names.len() {
+        if counts[i]>=4 && is_generic(names[i]) {
+            push_find(mut out,"boilerplate-copy",path,label_lines[i],"A generic action label repeats at least four times.","Use a destination or outcome for each label. Preserve consistency for identical actions.","A list of generic links can hide their destinations from a keyboard or screen-reader user.")
+            break
+        }
+    }
+    if !cite && ((hype>0 && number>0) || hype>1 || clean.contains("10,000+") || clean.contains("10000+") || clean.contains("1,000,000+")) {
+        let at=std.num.max(1u64,if number>0 {number} else {claims})
+        push_find(mut out,"faux-stats",path,at,"A claim needs a source check; this scan found no nearby citation convention.","Attach a method, date and source or use a real specimen instead.","A prominent number can imply proof. This heuristic cannot judge its truth.")
+    }
+    let cards:u64=0;let first:u64=0
+    for i in 0..classes.len() {
+        if classes[i].split(" ").contains("card") {cards+=1;if first==0 {first=class_lines[i]}}
+    }
+    if (cards>=4 && classes.len()>=8 && cards*2>=classes.len()) || (cards>=3 && grids) {
+        push_find(mut out,"uniform-layout",path,first,"Repeated card classes could give different tasks the same visual weight.","Test a lead specimen and a compact index. Keep peers equal when comparison requires it.","Check which object should attract the first glance before changing the grid.")
+    }
+    if blanket>0 {push_find(mut out,"blanket-motion",path,blanket,"A transition targets all properties.","List the changing properties and bypass nonessential movement in reduced motion.","Unexpected layout transitions can displace the next target.")}
+    else if motion>0 && !reduced {push_find(mut out,"blanket-motion",path,motion,"Animation or repeated transitions without a local reduced-motion signal.","Check the global preference rules; offer an instant state change if none apply.","Removing travel must not remove the result.")}
+    if hover>0 && !focus {push_find(mut out,"hover-only-action",path,hover,"Hover styling without a focus selector in this snippet.","Verify touch and keyboard paths. Add a visible button and focus treatment where the action needs them.","A hover selector alone does not establish keyboard or touch access.")}
+    if font>0 {push_find(mut out,"illegible-tiny-text",path,font,"A declared font size falls below 12 CSS pixels.","Check actual rendered size, zoom and reading priority. Enlarge consequential text.","Small annotations need not make totals or errors harder to read.")}
+    if inert>0 {push_find(mut out,"pointer-only-control",path,inert,"A div handles click without visible keyboard semantics on its line.","Use a button for an action or a link with an href for navigation.","Keyboard users need a focusable, named equivalent.")}
+    std.json.encode(out)
+}
+
+test "multibyte boundaries and style blocks, not script or comment text" {
+    let r=examine("index.html","<p>☀️Hello</p><style>.go:hover {transition: all; font-size: 9px}</style>")
+    assert(r.contains("blanket-motion") && r.contains("hover-only-action") && r.contains("illegible-tiny-text"))
+    assert(examine("a.html","<!--\nLorem ipsum --><script>foo</script><p>漢字</p>")=="[]")
+    assert(!examine("a.html","<cite>Source: 2024</cite><p>World-class 80%</p>").contains("faux-stats"))
+    assert(examine("x.html","<div onclick='choose()'>Read</div>").contains("pointer-only-control"))
+}

@@ -1,0 +1,4 @@
+{"transport": "stdio", "protocol": "2025-11-25", "scoped": false, "discovered": ["hardlight_reference", "hardlight_direction", "hardlight_contrast", "hardlight_navigation"], "called": 4, "error_control": true}
+{"transport": "stdio", "protocol": "2025-11-25", "scoped": true, "discovered": ["hardlight_reference", "hardlight_direction", "hardlight_inspect", "hardlight_contrast", "hardlight_navigation"], "called": 5, "error_control": true}
+{"transport": "stdio", "protocol": "2026-07-28", "scoped": false, "discovered": ["hardlight_reference", "hardlight_direction", "hardlight_contrast", "hardlight_navigation"], "called": 4, "error_control": true}
+{"transport": "stdio", "protocol": "2026-07-28", "scoped": true, "discovered": ["hardlight_reference", "hardlight_direction", "hardlight_inspect", "hardlight_contrast", "hardlight_navigation"], "called": 5, "error_control": true}

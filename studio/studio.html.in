@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Soundings · Hardlight</title><style>@@STYLE@@
+@@CSS@@</style></head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header><div class="mast"><div class="brand"><svg aria-hidden="true" width="33" height="32" viewBox="0 0 34 32"><path d="M0 2h9v11L21 2h12L0 31zm33 28h-9V19L12 30H0L33 1z" fill="currentColor" fill-rule="evenodd"/><path d="M0 30L33 1" stroke="var(--paper)" stroke-width="3"/></svg>Hardlight</div><span class="field">Interaction studio</span><nav aria-label="Studio"><a href="#soundings" aria-current="page">Soundings</a><a href="#transfer">Transfer drill</a><a href="#brief">Try a brief</a></nav></div></header>
+<main id="main" tabindex="-1"><div id="unavailable" role="alert" hidden>Hardlight could not start the embedded Blood engine. Open this file in a browser with WebAssembly enabled. No online copy or fallback runs.</div>
+<noscript>The two scenes use a local WebAssembly program. Enable JavaScript for the browser controls. Harbor features a low bell over sheltered water. Open sea adds a brighter breaking wave. No sound starts automatically.</noscript>
+<section data-route="soundings" aria-labelledby="sound-title" class="spread">
+ <div class="instrument">
+  <div class="heading"><h1 id="sound-title" tabindex="-1">Soundings</h1><span class="caption">Drag the seam to blend the sounds</span></div>
+  <div class="scene" id="scene">
+   <div class="art day">@@DAY@@</div><div class="art night">@@NIGHT@@</div>
+   <div class="seam" aria-hidden="true"></div><div class="handle" aria-hidden="true"><svg viewBox="0 0 28 24" width="28" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M10 6l-6 6 6 6m8-12 6 6-6 6M5 12h18"/></svg></div>
+   <input id="balance" type="range" min="0" max="100" value="54" step="1" aria-label="Harbor share of mix" aria-describedby="drag-tip" aria-valuetext="54% Harbor, 46% Open sea">
+  </div>
+  <div class="ends"><button type="button" data-value="100" title="Harbor only" aria-label="Harbor only"><span>Harbor</span> <b id="harbor">54%</b></button><button type="button" data-value="50" class="half" title="Equal mix" aria-label="Equal mix, 50 / 50">50 / 50</button><button type="button" data-value="0" title="Open sea only" aria-label="Open sea only"><b id="sea">46%</b> <span>Open sea</span></button></div>
+  <div class="soundboard" aria-hidden="true"><div class="labels"><span>Harbor</span><span>Open sea</span></div><div class="tracks"><svg viewBox="0 0 960 46" preserveAspectRatio="none"><path id="wave0"/></svg><svg viewBox="0 0 960 46" preserveAspectRatio="none"><path id="wave1"/></svg><i id="needle"></i></div></div>
+  <div class="timeline"><span id="stamp">0:00</span><span>12 s loop · original synthesis</span><span>0:12</span></div>
+  <div class="transport">
+   <button type="button" id="play" class="fill" aria-pressed="false"><svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor" aria-hidden="true"><path id="play-icon" d="M1 1L13 8 1 15Z"/></svg><span>Play mix</span></button>
+   <button type="button" id="keep">Keep mix</button><button type="button" id="recall" hidden>Recall</button>
+   <label class="volume"><svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8h4l5-4v14l-5-4H2zM14 8q3 3 0 6m3-9q6 6 0 12"/></svg><span class="level">Volume</span><input id="volume" type="range" value="55" min="0" max="100"><span id="gain" aria-hidden="true">55%</span></label>
+  </div>
+  <p id="audio-state" class="status" role="status">Preview only. Keep a mix for this tab until reload.</p>
+  <p class="help" id="drag-tip">Drag the seam or use the arrow keys. Tap a name for a solo or 50 / 50 for an equal mix. Escape cancels a drag.</p>
+  <details class="listen-notes"><summary>What to listen for</summary><p><strong>Harbor</strong> pairs a low swell with four pitched buoy chimes. <strong>Open sea</strong> brings two broad washes of brighter, breaking water. The upper trace shows Harbor, the lower one Open sea. Both come from the actual sound buffers.</p></details>
+ </div>
+ <aside><span class="kicker">The brief</span><h2>“<span id="sound-prompt">Help me pick a sound for tonight.</span>”</h2><div id="sound-notes"></div>
+ <details class="ref"><summary>Before &amp; after</summary><div><p>Given the two briefs in this studio, v0.2 returned the same three style candidates and the same worksheet. Only the echoed brief differed.</p><p>Here the engine separates audition from commitment. Move the seam after keeping a mix, then press Escape.</p><p>In the transfer drill, that distinction prevents a second simulated send.</p></div></details>
+ <button class="jump" type="button" data-use="sound-prompt">Inspect this brief <span aria-hidden="true">↗</span></button></aside>
+</section>
+<section data-route="transfer" aria-labelledby="pay-title" class="spread" hidden>
+ <div>
+  <div class="heading"><h1 id="pay-title" tabindex="-1">Lost reply</h1></div>
+  <div class="ledger"><div class="receipt"><span class="kicker">Simulation only</span><span class="id" id="request">Not sent</span></div>
+   <p class="recipient">Harbor Workshop</p><div class="total"><span id="total">$48.00</span><span>USD<br><span id="fee">Fee $0.00</span></span></div>
+   <div id="receipt" aria-live="polite" aria-atomic="true"><h2 id="outcome" tabindex="-1">Check the details</h2><p id="explain">No request yet. Review the recipient and the full amount first.</p></div>
+   <div class="transport" id="transfer-buttons"></div>
+  </div>
+  <div class="counts"><div><span>Guarded requests</span><b id="safe-count">0</b></div><div><span>Blind retry requests</span><b id="risky-count">0</b></div></div>
+  <p class="help" id="tip" role="status"></p>
+  <details id="event-box" class="listen-notes" hidden><summary>Input trace</summary><div class="log-header"><span>Input</span><span>State</span><span>Sent · safe / risky</span></div><ol id="events"></ol></details>
+ </div>
+ <aside><span class="kicker">The brief</span><h2 class="long">“<span id="pay-prompt">Make sending a bank transfer feel spectacular. Swipe a 3D card and celebrate instantly, even if the connection drops.</span>”</h2><div id="payment-notes"></div>
+ <details class="ref"><summary>What counts as proof?</summary><div><p>Both counters replay the same inputs through two Blood state machines. Blind retry illustrates an unsafe rule, not the behavior of v0.2 or any cited app. No account, payment or network request exists.</p><p>A real service also needs authorization, idempotency and reconciliation. A disabled button cannot guarantee any of them.</p></div></details>
+ <button class="jump" type="button" data-use="pay-prompt">Inspect this brief <span aria-hidden="true">↗</span></button></aside>
+</section>
+<section data-route="brief" aria-labelledby="brief-title" hidden class="notebook">
+ <div class="heading"><h1 id="brief-title" tabindex="-1">Try a brief</h1><span class="caption">Blood · offline</span></div>
+ <form id="ask"><label for="problem">What should someone do?</label><textarea id="problem" maxlength="4000" rows="3" required>Reorder my queue by dragging a row. Keep keyboard controls and make it easy to cancel.</textarea>
+ <div class="choices"><button type="submit" class="fill">Rehearse</button><label><input type="checkbox" id="less"> No motion</label><label><input type="checkbox" id="retain"> Keep existing design</label></div></form>
+ <div class="suggest"><span class="sample-label">Try an example</span><button data-try="Filter a collection on a phone. Make it easy to recover when nothing matches.">Filter results</button><button data-try="Make a kinetic poster for an autumn jazz festival. The ticket link must never wait.">Festival poster</button><button data-try="A single swipe to permanently delete all records. Make it exciting.">Risky swipe</button><button data-try="Make it pop.">Vague brief</button></div>
+ <details class="ref review-open"><summary>Check an implementation</summary><div>
+ <p>Use an authorized snippet only. Omit personal or secret values. Hardlight scans the text locally; the browser never executes it.</p>
+ <label for="source">HTML or CSS</label><textarea id="source" rows="4" maxlength="32000" spellcheck="false" placeholder="Paste a component or try the example below."></textarea>
+ <label for="trace">Observed steps <span class="hint">(optional JSON array)</span></label>
+ <textarea id="trace" rows="3" maxlength="32000" spellcheck="false" placeholder='[{"event":"preview","state":"preview"},{"event":"cancel","state":"ready","kept":"initial"}]' aria-describedby="trace-help"></textarea>
+ <p class="hint" id="trace-help">Use events and state names from Full engine output. Enter only what you observed. Count requests from the start of one attempt.</p>
+ <div class="checks"><label>Text token<input id="token" type="text" placeholder="--ink" maxlength="80"></label><label>Existing component<input id="component" type="text" placeholder="QueueRow" maxlength="120"></label></div>
+ <div class="checks"><label>Keyboard path<select id="keys"><option value="">Not tested</option><option value="yes">Completed</option><option value="no">Blocked</option></select></label><label>Reduced motion<select id="quiet"><option value="">Not tested</option><option value="yes">Equivalent</option><option value="no">Lost information</option></select></label></div>
+ <div class="choices"><button type="button" id="review" class="fill">Review</button><button type="button" id="sample">Try a flawed example</button><button type="button" id="clear">Clear</button></div></div></details>
+ <p role="status" id="answer-status" class="sr"></p><article id="answer" tabindex="-1"></article>
+ <section class="probe" id="experiment" hidden aria-labelledby="probe-title">
+   <div class="probe-header"><div><p class="kicker">Simulation</p><h3 id="probe-title">Change the failure, not the brief.</h3></div>
+    <label for="scenario">Competing rule<select id="scenario"></select></label></div>
+   <div class="policies" role="group" aria-label="Compare responses to the same input"><div><b>Proposed</b><p id="proposed"></p></div><div><b>Competing</b><p id="competing"></p></div></div>
+   <div class="probe-actions"><button type="button" id="step" class="fill">Next</button><button type="button" id="rewind">Start over</button><span id="position"></span></div>
+   <p id="lesson" aria-live="polite" aria-atomic="true"></p>
+ </section>
+ <details class="ref"><summary>Full engine output</summary><div><button id="copy" type="button">Copy JSON</button><pre id="json" tabindex="0"></pre></div></details>
+ <p class="help">The embedded engine uses English cues, a curated set of linked examples and a bounded state model. It proposes a design; it cannot witness a person's experience. No background requests. Copy JSON includes your brief and findings.</p>
+</section>
+</main><footer><span>Hardlight UI · 0.3.0 RC 2</span><span id="local">Local demonstration</span></footer>
+<!-- Original application and compiled runtime notices
+@@LICENSE@@
+@@BLOOD@@
+-->
+<script>const binary='@@WASM@@',atlas64='@@ATLAS@@',notes64='@@NOTES@@';
+@@HOST@@</script></body></html>

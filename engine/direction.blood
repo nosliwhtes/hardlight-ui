@@ -1,0 +1,177 @@
+// Compatible direction packet.
+namespace hardlight.direction
+
+pub fn supported_surface(s: str) -> bool {
+    s == "marketing" || s == "product" || s == "reading" || s == "commerce" || s == "portfolio"
+}
+
+pub fn supported_authority(a: str) -> bool {
+    a == "refinement" || a == "extension" || a == "redesign" || a == "greenfield"
+}
+
+pub fn default_id_for(surface: str, slot: u64) -> str {
+    if surface == "marketing" {
+        if slot == 0u64 { "kinetic-poster" } else if slot == 1u64 { "organic-humanist" } else { "swiss-editorial" }
+    } else if surface == "reading" {
+        if slot == 0u64 { "swiss-editorial" } else if slot == 1u64 { "editorial-luxe" } else { "quiet-craft" }
+    } else if surface == "commerce" {
+        if slot == 0u64 { "editorial-luxe" } else if slot == 1u64 { "organic-humanist" } else { "expressive-material" }
+    } else if surface == "portfolio" {
+        if slot == 0u64 { "cinematic-gallery" } else if slot == 1u64 { "bauhaus-play" } else { "spatial-technical" }
+    } else {
+        if slot == 0u64 { "systemic-product" } else if slot == 1u64 { "data-atelier" } else { "wayfinding" }
+    }
+}
+
+pub fn make(args:std.json.Value, atlas:std.json.Value) -> str {
+    let brief=hardlight.txt(args,"brief","")
+    if hardlight.blank(brief) {return hardlight.err("brief must be a nonempty string")}
+    let surface=if hardlight.has(args,"surface") {hardlight.txt(args,"surface","")} else {"product"}
+    if !supported_surface(surface) {return hardlight.err("surface must be one of: marketing, product, reading, commerce, portfolio")}
+    let authority=if hardlight.has(args,"authority") {hardlight.txt(args,"authority","")} else {"greenfield"}
+    if !supported_authority(authority) {return hardlight.err("authority must be one of: refinement, extension, redesign, greenfield")}
+    let styles=hardlight.arg(args,"styles")
+    let ids=Vec.new<str>()
+    if styles.is_null() { for i in 0..3 { ids.push(default_id_for(surface,i)) } }
+    else {
+        let problem="styles must be an array of 1..3 distinct exact atlas IDs"
+        if !styles.is_array() || styles.len()<1 || styles.len()>3 {return hardlight.err(problem)}
+        for i in 0..styles.len() {
+            let .Some(id)=hardlight.part(styles,i).as_str() else {return hardlight.err(problem)}
+            if ids.contains(id) {return hardlight.err(problem)}
+            ids.push(id.clone())
+        }
+    }
+    let context=hardlight.arg(args,"context")
+    let invalid=context_error(context)
+    if !invalid.is_empty() {return hardlight.err(invalid)}
+    let candidates=Vec.new<str>()
+    for id in ids {
+        let r=hardlight.library.style_from(atlas,id)
+        if !hardlight.flag(r,"ok") {return r.encode()}
+        let w=std.json.Writer.new(); w.begin_object()
+        if hardlight.arg(r,"style") is .Object{keys,values} {
+            for j in 0..keys.len() {w.field(keys.get(j),values.get(j))}
+        } else {return hardlight.err("Invalid style in atlas")}
+        w.field("sources",hardlight.arg(r,"sources"))
+        w.field("adaptation","Reference grammar only: develop a thesis and real asset plan for the exact brief; do not copy a source site.")
+        w.end_object(); candidates.push(w.finish())
+    }
+    let preserve=hardlight.in_set(authority,"refinement|extension")
+    let missing=Vec.new<str>()
+    if context.is_null() {
+        missing.push(if preserve {"Existing navigation, tokens, brand assets and user-tested behavior were not supplied; do not infer them."} else {"Audience, primary jobs, content inventory and available asset rights require confirmation."})
+    } else {
+        for field in FIELDS.split("|") { if !hardlight.has(context,field) {missing.push("$field: ${context_prompt_for(field)}")} }
+    }
+    let w=std.json.Writer.new(); w.begin_object()
+    w.field_bool("ok",true);w.field("brief",brief);w.field("surface",surface);w.field("authority",authority)
+    w.field_bool("preserve_incumbent",preserve)
+    w.field("authority_guidance",if preserve {"Preserve incumbent tokens, identity, navigation and working behavior; propose compatible changes only."} else {"Confirm retained constraints before adopting a new direction."})
+    w.field("missing_context",missing)
+    if context.is_null() { w.key("context");w.begin_object();w.end_object() } else { w.field("context",context) }
+    w.field("design_contract",hardlight.parse(design_contract_json(preserve)))
+    w.field("craft_references",craft_refs())
+    w.field("verification_matrix",hardlight.parse(verification_json()))
+    w.key("candidates");w.begin_array()
+    for value in candidates {w.value(hardlight.parse(value))}
+    w.end_array()
+    w.field("ia_questions",ia_questions());w.field("state_matrix",hardlight.parse(state_matrix_json()))
+    w.field("asset_plan",asset_plan_text());w.field("signature_plan",signature_plan_text())
+    w.field("verification_plan",verification_plan());w.field("limitations",limitations())
+    w.end_object();w.finish()
+}
+
+pub fn craft_refs() -> Vec<str> {
+    let v = Vec.new<str>()
+    v.push("layout")
+    v.push("platform")
+    v.push("typography")
+    v.push("color")
+    v.push("motion")
+    v.push("performance")
+    v
+}
+
+pub fn ia_questions() -> Vec<str> {
+    let v = Vec.new<str>()
+    v.push("Who is using this surface and what job must they finish?")
+    v.push("Which destinations and direct links support each primary task?")
+    v.push("What labels, current-location cues and Back/Forward behavior are needed?")
+    v.push("How does mobile navigation preserve the same destinations?")
+    v.push("How do search, filters, permissions and recovery persist or reset?")
+    v
+}
+
+pub fn verification_plan() -> Vec<str> {
+    let v = Vec.new<str>()
+    v.push("Map destinations and primary task paths before styling.")
+    v.push("Inspect incumbent tokens before changes.")
+    v.push("Test direct links, Back/Forward, keyboard and mobile routes.")
+    v.push("Verify loading, empty, error, permission and success states.")
+    v.push("Measure explicit contrast roles and reduced-motion behavior.")
+    v.push("Inspect wide and narrow screenshots; automated checks do not certify beauty, usability or WCAG conformance.")
+    v
+}
+
+pub fn limitations() -> Vec<str> {
+    let v = Vec.new<str>()
+    v.push("Deterministic reference selection, not scientific taste ranking or generated original artwork.")
+    v.push("Explicit style choices are preserved, including those outside usual surface recommendations.")
+    v
+}
+
+pub fn asset_plan_text() -> str {
+    "Inventory real owned/licensed imagery, diagrams and content; use labeled placeholders until assets exist. Never invent testimonials, metrics or evidence."
+}
+
+pub fn signature_plan_text() -> str {
+    "Choose one coherent structural signature from a candidate and connect it to the primary user job, not decoration alone."
+}
+
+pub fn design_contract_json(preserve: bool) -> str {
+    let structure = "Compare three concepts that differ in at least two of composition, sequence, density, assets or interaction. State each task tradeoff and select one."
+    if preserve {
+        structure = "Preserve the incumbent composition and navigation; explain the smallest compatible change and its tradeoff."
+    }
+    let s0 = std.json.encode("awaiting_host_authorship")
+    let s1 = std.json.encode("Complete these decisions using the supplied facts and actual project. Reference candidates are not original concepts or a completed design.")
+    let d0 = decision_json("thesis", "Name the subject-specific idea, the primary user job and the real object, content or proof artifact that makes the idea visible.")
+    let d1 = decision_json("structure", structure)
+    let d2 = decision_json("invariants", "Define alignment, hierarchy, type roles, semantic color and spacing rules that remain coherent beyond the opening screen.")
+    let d3 = decision_json("signature", "Choose one recognizable interaction or material gesture serving a real job; specify its immediate, keyboard and reduced-motion equivalents.")
+    let d4 = decision_json("mobile", "Describe the narrow-screen transformation: content priority, grouping, navigation and artwork. Include long copy, text resizing and relevant writing directions.")
+    let d5 = decision_json("budget", "Choose browser support, asset/font/effect budgets and baseline fallbacks. Separate proposed targets from measured evidence.")
+    let d6 = decision_json("critique", "Try an unrelated subject name: identify which decisions would have to change. Revise generic decisions; record a real risk and the observation that would challenge it.")
+    "{\"status\":${s0},\"instruction\":${s1},\"decisions\":[${d0},${d1},${d2},${d3},${d4},${d5},${d6}]}"
+}
+
+pub fn decision_json(id: str, prompt: str) -> str {
+    let ji = std.json.encode(id)
+    let jp = std.json.encode(prompt)
+    let js = std.json.encode("not_authored")
+    "{\"id\":${ji},\"status\":${js},\"prompt\":${jp}}"
+}
+
+pub fn verification_json() -> str {
+    let a = "{\"check\":\"tasks\",\"status\":\"not_run\",\"evidence_needed\":\"Primary/recovery paths, direct URLs, Back/Forward and applicable state transitions.\"}"
+    let b = "{\"check\":\"responsive\",\"status\":\"not_run\",\"evidence_needed\":\"Initial and engaged wide, narrow and intermediate views; 320 CSS pixel reflow, long copy and text resizing.\"}"
+    let c = "{\"check\":\"input\",\"status\":\"not_run\",\"evidence_needed\":\"Keyboard order, visible/unobscured focus, touch alternatives and relevant target-size exceptions.\"}"
+    let d = "{\"check\":\"preferences\",\"status\":\"not_run\",\"evidence_needed\":\"Reduced motion, forced colors, supported themes and fallback fonts; preserve information and controls.\"}"
+    let e = "{\"check\":\"platform\",\"status\":\"not_run\",\"evidence_needed\":\"Chosen capabilities detected in the target browsers and exercised with enhancements unavailable.\"}"
+    let f = "{\"check\":\"paint\",\"status\":\"not_run\",\"evidence_needed\":\"Actual supported color pairs and roles; unsupported syntax or composite paint stays unknown.\"}"
+    let g = "{\"check\":\"performance\",\"status\":\"not_run\",\"evidence_needed\":\"Asset bytes and reproducible lab observations with device/build context; field metrics require real visits.\"}"
+    let h = "{\"check\":\"composition\",\"status\":\"not_run\",\"evidence_needed\":\"Human review against the authored premise and real content; no numerical beauty score.\"}"
+    "[${a},${b},${c},${d},${e},${f},${g},${h}]"
+}
+
+pub fn state_matrix_json() -> str {
+    let a = "{\"state\":\"default\",\"requirement\":\"Show meaningful content and primary task.\"}"
+    let b = "{\"state\":\"loading\",\"requirement\":\"Explain progress without hiding current location.\"}"
+    let c = "{\"state\":\"empty\",\"requirement\":\"Explain why and offer a real next action.\"}"
+    let d = "{\"state\":\"error\",\"requirement\":\"Preserve input and provide actionable recovery.\"}"
+    let e = "{\"state\":\"success\",\"requirement\":\"Confirm the action and its next destination.\"}"
+    let f = "{\"state\":\"permission\",\"requirement\":\"Explain unavailable actions and allowed alternatives.\"}"
+    let g = "{\"state\":\"keyboard\",\"requirement\":\"Visible focus, logical order and no traps.\"}"
+    "[${a},${b},${c},${d},${e},${f},${g}]"
+}

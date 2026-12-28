@@ -1,0 +1,102 @@
+// A browser report supplies measurements, not user intent. Refuse interrupted
+// runs, mismatched views and nonsensical coverage. Preserve unknown paint.
+namespace hardlight
+
+priv fn load_capture(path:str) -> std.json.Value needs {std.sys.Host} {
+    let file=std.sys.Fs.read_regular_bounded_nofollow(path,4194304) ?? return .Null
+    let report=std.json.decode_value_bytes(file,32) ?? return .Null
+    if !sane(report) || !flag(report,"ok") || txt(report,"status","")!="complete" || num(report,"hardlight_browser_report",0)!=1 {return .Null}
+    for collection in ["captures","cleanup_errors","blocked_requests","request_errors","page_errors"] { if !arg(report,collection).is_array() {return .Null} }
+    if arg(report,"cleanup_errors").len()!=0 || arg(report,"captures").len()!=3 {return .Null}
+    report
+}
+
+pub fn observed(base:str, input:std.json.Value, file:str) -> str needs {std.sys.Host} {
+    let report=load_capture(file)
+    if report.is_null() {return err("Expected an intact, complete Hardlight browser report with three captures, no cleanup errors and a 4 MiB maximum.")}
+    let captures=arg(report,"captures")
+    let ids=Set.new<str>()
+    let issues=Vec.new<str>()
+    let measured:u64=0;let uncertain:u64=0;let sampled:u64=0
+    let estimates:u64=0
+    let manual=Vec.new<str>()
+    let partial=arg(report,"events_truncated").len()>0
+    let target=txt(report,"target","")
+    if target.is_empty() {return err("Report missing the inspected target")}
+    for i in 0..3 {
+        let c=part(captures,i)
+        let view=txt(c,"name","")
+        if !in_set(view,"wide|narrow|narrow-reduced-motion") || !ids.insert(view.clone()) || !flag(c,"initial_state") || txt(c,"url","")!=target {return err("Missing, duplicate or mismatched initial view. For a redirect, capture the final URL directly.")}
+        let dom=arg(c,"dom"); let count=num(arg(dom,"coverage"),"sampled_elements",0)
+        let reduced=view=="narrow-reduced-motion"
+        let width:u64=if view=="wide" {1440} else {390}
+        let height:u64=if view=="wide" {1000} else {844}
+        for rect in [arg(c,"viewport"),arg(dom,"viewport")] {
+            if num(rect,"width",0)!=width || num(rect,"height",0)!=height {return err("Unexpected viewport in $view")}
+        }
+        if count<1 || count>2000 || !arg(dom,"reduced_motion").is_bool() || flag(dom,"reduced_motion")!=reduced || txt(c,"reduced_motion","")!=(if reduced {"reduce"} else {"no-preference"}) {return err("Unexpected capture conditions in $view")}
+        sampled+=count
+        let covered=arg(dom,"coverage")
+        if !arg(covered,"truncated").is_bool() || !arg(covered,"findings_truncated").is_object() || !arg(c,"uninspected_frames").is_array() {return err("Missing coverage in $view")}
+        if flag(covered,"truncated") || arg(covered,"findings_truncated").len()>0 || arg(c,"uninspected_frames").len()>0 {partial=true}
+        let counts=arg(covered,"finding_counts")
+        if !counts.is_object() {return err("Missing finding counts in $view")}
+        let overflow=arg(dom,"horizontal_overflow")
+        if !arg(overflow,"detected").is_bool() {return err("Missing overflow observation in $view")}
+        if flag(overflow,"detected") {issues.push("$view: horizontal page overflow. Reflow the offending content instead of clipping it.")}
+        for k in ["missing_accessible_names","broken_images","duplicate_ids","contrast"] {
+            let rows=arg(dom,k)
+            if !rows.is_array() || rows.len()>100 {return err("Missing or invalid $k observations in $view")}
+            let found=num(counts,k,0)
+            if (has(counts,k) && arg(counts,k).as_u64().is_none()) || std.num.min(found,100)!=rows.len() || (found>100)!=flag(arg(covered,"findings_truncated"),k) {return err("Inconsistent $k coverage in $view")}
+            if k=="contrast" {
+                let fail_count:u64=0
+                for j in 0..rows.len() {
+                    let pair=part(rows,j)
+                    let status=txt(pair,"status","")
+                    if status=="unknown" {
+                        if txt(pair,"reason","").is_empty() {return err("Unexplained paint exclusion in $view")}
+                        if has(pair,"ancestor_estimate") {
+                            let guess=arg(pair,"ancestor_estimate")
+                            let ratio=arg(guess,"ratio").as_f64() ?? 0.0
+                            let bound=arg(guess,"threshold").as_f64() ?? 0.0
+                            if ratio<1.0 || ratio>21.0 || (bound!=3.0 && bound!=4.5) || !arg(guess,"below_target").is_bool() || flag(guess,"below_target")!=(ratio<bound) {return err("Inconsistent ancestor estimate in $view")}
+                            estimates+=1
+                            if ratio<bound {manual.push("$view: sample $j falls below its target against a possible ancestor. Confirm the rendered background before changing it.")}
+                        }
+                        uncertain+=1; continue
+                    }
+                    let ratio=arg(pair,"ratio").as_f64() ?? 0.0
+                    let bound=arg(pair,"threshold").as_f64() ?? 0.0
+                    if !in_set(status,"pass|fail") || ratio<1.0 || ratio>21.0 || (bound!=3.0 && bound!=4.5) || (status=="pass")!=(ratio>=bound) {return err("Inconsistent paint evidence in $view")}
+                    measured+=1
+                    if ratio<bound {fail_count+=1}
+                }
+                if fail_count>0 {issues.push("$view: $fail_count low-contrast samples. Repair the actual adjacent paint.")}
+            } else if rows.len()>0 {
+                let advice=match k {"missing_accessible_names"=>"Give each control a usable name.","broken_images"=>"Restore the source or provide a usable alternative.",_=>"Use unique IDs so labels reach the correct control."}
+                issues.push("$view: $k (${rows.len()}). $advice")
+            }
+        }
+    }
+    for k in ["request_errors","page_errors","blocked_requests"] {
+        if arg(report,k).len()>0 {issues.push("Capture reported $k. Investigate the local dependency before trusting the view.")}
+    }
+    let payload=if has(input,"evidence") {input.clone()} else {
+        let b=std.json.object()
+        if input is .Object {keys,values} {for i in 0..keys.len() {b.push(keys.get(i),values.get(i))}}
+        b.push("evidence",parse("{}"));b.finish()
+    }
+    let plan=parse(guided(base,set_mode(payload,"review"),false))
+    if !flag(plan,"ok") {return plan.encode()}
+    let check=arg(plan,"review")
+    let verdict=if !issues.is_empty() || txt(check,"verdict","")=="revise" {"revise"} else {"partial"}
+    let w=std.json.Writer.new();w.begin_object();w.field_bool("ok",true);w.field("verdict",verdict)
+    w.field("brief",txt(plan,"brief",""));w.field("intent",arg(plan,"intent"));w.field("decision",arg(plan,"decision"));w.field("observations",issues)
+    w.field("action_review",check)
+    if has(plan,"source_findings") {w.field("source_findings",arg(plan,"source_findings"))}
+    w.field("samples",sampled);w.field("truncated_or_frames",partial);w.field("measured_paint",measured);w.field("unknown_paint",uncertain)
+    w.field("ancestor_estimates",estimates);w.field("check_manually",manual)
+    w.field("next_probe",arg(arg(plan,"rehearsal"),"events"));w.field("scope","Initial DOM observations only. Confirm report identity and freshness. Replay the events with a keyboard and touch. No initial capture proves the task or the motion equivalent.")
+    w.end_object();w.finish()
+}

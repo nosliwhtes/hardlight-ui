@@ -1,0 +1,109 @@
+// The simulator uses the production state machine. The host supplies only
+// a flow, a permitted fault and the number of inputs to replay. It cannot
+// supply a verdict or state. A run never doubles as an implementation audit.
+namespace hardlight.studio
+
+priv fn fault_name(f:str) -> str {
+    match f {
+        "duplicate"=>"Two taps, two requests",
+        "blind-retry"=>"Retry after a lost reply",
+        "timed-success"=>"A timer declares success",
+        "dead-back"=>"Back loses the starting point",
+        "sticky-preview"=>"Cancel changes the choice",
+        "persist-draft"=>"The next visitor sees a draft",
+        "discard-draft"=>"An interruption erases input",
+        "skip-review"=>"Submission skips review",
+        "swipe-commit"=>"A gesture commits the action",
+        "stale-wins"=>"An older result takes over",
+        "false-cancel"=>"Closing the panel claims cancellation",
+        _=>"No competing fault"
+    }.clone()
+}
+
+priv fn describe(t:hardlight.State) -> str {
+    let stage=match t.stage {
+        "ready"=>"Ready", "preview"=>"Preview", "draft"=>"Draft", "kept"=>"Kept", "loading"=>"Loading",
+        "empty"=>"Empty", "error"=>"Error", "success"=>"Success", "pending"=>"Pending", "detail"=>"Detail",
+        "unknown"=>"Unknown", "checking"=>"Checking", "review"=>"Review", _=>"Other"
+    }
+    let kept=if t.kept=="initial" {"original"} else {"changed"}
+    let visible=if t.shown=="older" {"outdated result"} else if t.shown=="candidate" {"new value"} else {"original value"}
+    "$stage · ${t.requests} sent · $visible in view · $kept choice"
+}
+
+priv fn replay_at(a:std.json.Value) -> str {
+    let flow=hardlight.txt(a,"flow","")
+    let f=hardlight.txt(a,"fault","")
+    let step=hardlight.num(a,"step",0)
+    if !hardlight.in_set(flow,"guarded|route|local|draft|request") || !hardlight.in_set(f,hardlight.FAULTS) {return hardlight.err("No available test for this combination.")}
+    let route=hardlight.witness(flow,f)
+    if !route.found || step>route.events.len() {return hardlight.err("No separating step at this position.")}
+    let safe=hardlight.State {}
+    let rival=hardlight.State {}
+    for i in 0..step {
+        safe=hardlight.advance(safe,flow,route.events[i],"none")
+        rival=hardlight.advance(rival,flow,route.events[i],f)
+    }
+    let finished=step==route.events.len()
+    let w=std.json.Writer.new()
+    w.begin_object();w.field_bool("ok",true);w.field("step",step);w.field_bool("done",finished)
+    w.field("proposed",describe(safe));w.field("competing",describe(rival))
+    w.field("next",if finished {"End of test"} else {"Next: ${route.events[step]}"})
+    let last=if step==0 {"Start"} else {std.text.join(route.events.slice(0,step)," → ")}
+    w.field("position","$last · $step of ${route.events.len()}")
+    let lesson=if f=="persist-draft" {"The draft survived the task but must not cross a reload. A new visitor could mistake the previous person’s text for the record."} else {route.reason.clone()}
+    w.field("lesson",if finished {lesson} else {"Both policies still agree. Try the next input."})
+    w.end_object();w.finish()
+}
+
+@export("hl_replay") pub fn replay(input:[u8],mut out:[u8]) -> u64 {
+    hardlight.copy_out(replay_at(hardlight.read_object(input)),mut out)
+}
+
+// Return only alternatives with a real separating path on this flow.
+priv fn options(packet:std.json.Value) -> str {
+    let out=""
+    let probe=fld(packet,"rehearsal")
+    if !hardlight.flag(probe,"found") {return out}
+    let rows=fld(packet,"other_probes")
+    for i in 0..rows.len()+1 {
+        let f=if i==0 {hardlight.txt(probe,"fault","")} else {hardlight.txt(hardlight.part(rows,i-1),"fault","")}
+        if hardlight.in_set(f,hardlight.FAULTS) && f!="none" {out.push("<option value='$f'>${fault_name(f)}</option>")}
+    }
+    out
+}
+
+// Parse a pasted observation as bounded data. Reject duplicate fields before
+// crossing into the JS host, which otherwise retains only the last occurrence.
+priv fn parse_trace(input:std.json.Value) -> std.json.Value {
+    if !hardlight.has(input,"trace_text") {return input.clone()}
+    let raw=hardlight.txt(input,"trace_text","")
+    if raw.len()>131072 {return .Null}
+    let trace=hardlight.read_object("{\"steps\":$raw}")
+    if trace.len()!=1 || !fld(trace,"steps").is_array() {return .Null}
+    let b=std.json.object()
+    let evidence=std.json.object()
+    if input is .Object {keys,values} {
+        for i in 0..keys.len() {
+            let k=keys.get(i)
+            if k=="trace_text" {continue}
+            if k=="evidence" {
+                if values.get(i) is .Object {keys:ek,values:ev} {
+                    for j in 0..ek.len() {
+                        if ek.get(j)=="trace" {return .Null}
+                        evidence.push(ek.get(j),ev.get(j))
+                    }
+                } else {return .Null}
+            } else {b.push(k,values.get(i))}
+        }
+    }
+    evidence.push("trace",fld(trace,"steps"));b.push("evidence",evidence.finish());b.finish()
+}
+
+test "replay does not invent evidence after the shortest boundary" {
+    let a=hardlight.parse(replay_at(hardlight.parse(r#"{"flow":"guarded","fault":"blind-retry","step":4}"#)))
+    assert(hardlight.flag(a,"done") && text(a,"proposed").contains("1 sent") && text(a,"competing").contains("2 sent"))
+    let b=hardlight.parse(replay_at(hardlight.parse(r#"{"flow":"draft","fault":"blind-retry","step":0}"#)))
+    assert(!hardlight.flag(b,"ok"))
+    assert(parse_trace(hardlight.parse(r#"{"trace_text":"[{\"event\":0,\"event\":1}]"}"#)).is_null())
+}

@@ -1,0 +1,215 @@
+// This scanner never interprets a project as code. All ranges begin and end
+// at ASCII boundaries. Each pass walks forward, including malformed tags.
+namespace hardlight.scan
+
+priv const SIGNAL_CAP:u64=4096
+
+priv fn ws(b:u8) -> bool { b==32 || (b>=9 && b<=13) }
+priv fn ident(b:u8) -> bool { std.text.is_ascii_alnum(b) || b==95 || b>=128 }
+priv fn space(s:str,i:u64,end:u64) -> u64 {
+    let pos=i
+    while pos<end && ws(s.byte(pos)) { pos+=1 }
+    pos
+}
+priv fn lines_before(s:str,i:u64,end:u64) -> u64 {
+    let n:u64=0
+    for j in i..end { if s.byte(j)==10 { n+=1 } }
+    n
+}
+priv fn clip(s:str,n:u64) -> str {
+    if s.len()<=n { return s.clone() }
+    let pos:u64=0
+    let count:u64=0
+    for c in s.chars() {
+        if count==n { break }
+        pos+=if c<128 {1} else if c<2048 {2} else if c<65536 {3} else {4}
+        count+=1
+    }
+    s[0..pos].clone()
+}
+
+priv fn finding(path:str,line:u64,rule:str,tag:str,recovery:str,html:bool) -> str {
+    let w=std.json.Writer.new(); w.begin_object(); w.field("path",path); w.field("line",line)
+    w.field("rule",rule); w.field("severity","advisory"); w.field("evidence",clip(tag,240))
+    w.field("recovery",recovery); w.field("method",if html {"html-parser"} else {"heuristic"})
+    w.end_object(); std.json.Writer.finish(move w)
+}
+
+priv fn tokens_in(path:str,s:str,mut tokens:Vec<str>) -> bool {
+    let i:u64=0
+    let line:u64=1
+    let scanned:u64=0
+    let end=s.len()
+    let truncated=false
+    while i+2<end {
+        let at=try {s.find_from("--",i)?} catch {std.NotFound{}=>break}
+        i=at+2
+        if at>0 && (ident(s.byte(at-1)) || s.byte(at-1)==45) { continue }
+        while i<end && (ident(s.byte(i)) || s.byte(i)==45) { i+=1 }
+        if i==at+2 { continue }
+        let colon=space(s,i,end)
+        if colon>=end || s.byte(colon)!=58 { continue }
+        let start=space(s,colon+1,end)
+        let last=start
+        while last<end {
+            let b=s.byte(last)
+            if b==59 || b==123 || b==125 || b==10 { break }
+            last+=1
+        }
+        if start==last { continue }
+        if tokens.len()>=SIGNAL_CAP { return true }
+        line+=lines_before(s,scanned,at); scanned=at
+        if i-at>512 || last-start>4096 { truncated=true; i=last; continue }
+        let w=std.json.Writer.new(); w.begin_object()
+        w.field("name",s[at..i]); w.field("value",s[start..last].trim()); w.field("path",path)
+        w.field("line",line); w.field("method","heuristic"); w.end_object()
+        tokens.push(std.json.Writer.finish(move w)); i=last
+    }
+    truncated
+}
+
+priv fn tag_end(s:str,start:u64,html:bool) -> u64 {
+    let quote:u8=0
+    for pos in start..s.len() {
+        let b=s.byte(pos)
+        if quote!=0 { if b==quote { quote=0 }; continue }
+        if html && (b==34 || b==39) { quote=b; continue }
+        if b==62 { return pos }
+    }
+    s.len()
+}
+
+// For alt, only attribute presence matters. An explicitly decorative image
+// may have an empty alternative. For links the destination must carry meaning.
+priv fn property(s:str,start:u64,end:u64,name:str,requires_eq:bool) -> Option<str> {
+    let i=start
+    let result:Option<str> = .None
+    while i<end {
+        i=space(s,i,end)
+        if i>=end { break }
+        if s.byte(i)==47 || s.byte(i)==61 { i+=1; continue }
+        let at=i
+        while i<end && !ws(s.byte(i)) && s.byte(i)!=61 && s.byte(i)!=47 { i+=1 }
+        let matched=s[at..i]==name
+        i=space(s,i,end)
+        if i>=end || s.byte(i)!=61 {
+            if matched && !requires_eq { result=.Some("") }
+            continue
+        }
+        i=space(s,i+1,end)
+        let val=i
+        if i<end && (s.byte(i)==39 || s.byte(i)==34) {
+            let quote=s.byte(i); i+=1; val=i
+            while i<end && s.byte(i)!=quote { i+=1 }
+            if matched { result=.Some(s[val..i].trim()) }
+            if i<end { i+=1 }
+        } else {
+            while i<end && !ws(s.byte(i)) { i+=1 }
+            if matched { result=.Some(s[val..i].trim()) }
+        }
+    }
+    result
+}
+
+priv fn markup(path:str,raw:str,lower:str,html:bool,mut findings:Vec<str>) -> bool {
+    let line:u64=1
+    let scanned:u64=0
+    let i:u64=0
+    let n=lower.len()
+    while i<n {
+        let at=try { lower.find_from("<",i)? } catch {std.NotFound{}=>break}
+        i=at+1
+        if i>=n { break }
+        if html && std.text.matches_at(lower,at,"<!--") {
+            i=try { lower.find_from("-->",at+4)?+3 } catch {std.NotFound{}=>n};continue
+        }
+        if !std.text.is_ascii_alpha(lower.byte(i)) {continue}
+        let from=i
+        while i<n && !ws(lower.byte(i)) && lower.byte(i)!=47 && lower.byte(i)!=62 && lower.byte(i)!=60 { i+=1 }
+        if i>=n { break }
+        let tag=lower[from..i].clone()
+        if !html && tag!="img" {continue}
+        let end=tag_end(lower,i,html)
+        if end>=n {break}
+        if html && (tag=="script" || tag=="style") {
+            let close="</$tag"
+            let z=try {lower.find_from(close,end+1)?} catch {std.NotFound{}=>n}
+            if z==n {break}
+            i=tag_end(lower,z+close.len(),true)+1; continue
+        }
+        let rule=""
+        let tip=""
+        if tag=="img" && property(lower,i,end,"alt",!html).is_none() {
+            rule="image-alt"
+            tip=if html {"Supply meaningful alt text, or alt=\"\" for a confirmed decorative image."} else {"Verify rendered image semantics; supply meaningful alt or an explicit decorative alternative."}
+        } else if html && tag=="a" {
+            let link=property(lower,i,end,"href",false) ?? ""
+            if link.is_empty() || hardlight.in_set(link,"#|&#35;|&#x23;|&num;") {
+                rule="placeholder-link"
+                tip="Use a real destination, or a button for a local action; test keyboard and Back behavior."
+            }
+        }
+        i=end+1
+        if !rule.is_empty() {
+            if findings.len()>=SIGNAL_CAP {return true}
+            line+=lines_before(raw,scanned,at);scanned=at
+            findings.push(finding(path,line,rule,raw[at..i],tip,html))
+        }
+    }
+    false
+}
+
+priv fn outlines(path:str,s:str,lower:str,mut findings:Vec<str>) -> bool {
+    let line:u64=1
+    let scanned:u64=0
+    let i:u64=0
+    let n=lower.len()
+    while i<n {
+        let at=try {lower.find_from("outline",i)?} catch {std.NotFound{}=>break}
+        i=at+7
+        if at>0 && ident(s.byte(at-1)) {continue}
+        let colon=space(s,i,n)
+        if colon>=n || s.byte(colon)!=58 {continue}
+        let value=space(s,colon+1,n)
+        if value>=n {break}
+        if s.byte(value)==48 {i=value+1}
+        else if std.text.matches_at(lower,value,"none") {i=value+4}
+        else {continue}
+        i=space(s,i,n)
+        if i>=n || (s.byte(i)!=59 && s.byte(i)!=125) {continue}
+        if findings.len()>=SIGNAL_CAP {return true}
+        line+=lines_before(s,scanned,at);scanned=at
+        findings.push(finding(path,line,"focus-outline",s[at..i+1],"Verify an equally visible replacement focus indicator; do not remove focus without one.",false))
+    }
+    false
+}
+
+pub fn analyze(path:str,text:str,mut tokens:Vec<str>,mut findings:Vec<str>) -> bool {
+    let target=std.text.ascii_lower_str(path)
+    let html=target.ends_with(".html") || target.ends_with(".htm")
+    let lower=std.text.ascii_lower_str(text)
+    let clipped=tokens_in(path,text,mut tokens)
+    let tags_clipped=markup(path,text,lower,html,mut findings)
+    let css_clipped=outlines(path,text,lower,mut findings)
+    clipped || tags_clipped || css_clipped
+}
+
+test "element bounds, alt presence, false tags and line numbers" {
+    let tokens=Vec.new<str>();let problems=Vec.new<str>()
+    let s="<!--<img>-->\n<IMG title='>' src='é'>\n<img alt='' src=x><script>\"<img>\"</script><a href=' # '>test</a>\n:root{ --色: #fff; }\n a {outline: 0;}"
+    assert(!analyze("x.HTML",s,mut tokens,mut problems))
+    assert(problems.len()==3 && tokens.len()==1)
+    assert(hardlight.num(hardlight.parse(problems[0]),"line",0)==2)
+    assert(hardlight.txt(hardlight.parse(problems[1]),"rule","")=="placeholder-link")
+    assert(hardlight.num(hardlight.parse(tokens[0]),"line",0)==4)
+    assert(hardlight.txt(hardlight.parse(tokens[0]),"name","")=="--色")
+    assert(hardlight.txt(hardlight.parse(problems[2]),"rule","")=="focus-outline")
+}
+
+test "bare words, malformed input and independent JSX heuristic" {
+    let a=Vec.new<str>();let b=Vec.new<str>()
+    let _=analyze("card.tsx","<img src='x' />\n<img alt={label}/><img data-alt=\"x\"/>",mut a,mut b)
+    assert(a.len()==0 && b.len()==2)
+    let _=analyze("x.html","💡 <!-- incomplete -- <img attribute=\"\" ",mut a,mut b)
+    assert(b.len()==2)
+}

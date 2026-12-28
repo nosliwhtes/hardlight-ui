@@ -1,0 +1,21 @@
+{
+  "brief": "Send money even when the network drops.",
+  "authority": "extension",
+  "components": ["PaymentSummary", "TransferStatus"],
+  "tokens": {"text": "--ink", "space": "--stack", "focus": "--focus"},
+  "evidence": {
+    "trace": [
+      {"event": "review", "state": "review", "requests": 0},
+      {"event": "commit", "state": "pending", "requests": 1, "request_id": "DEMO-A"},
+      {"event": "timeout", "state": "unknown", "requests": 1, "receipt": false},
+      {"event": "retry", "state": "unknown", "requests": 1, "request_id": "DEMO-A"},
+      {"event": "check", "state": "checking", "requests": 1, "request_id": "DEMO-A"},
+      {"event": "ack", "state": "success", "requests": 1, "request_id": "DEMO-A", "receipt": true}
+    ],
+    "motion_ms": 0,
+    "keyboard": true,
+    "duplicate_guard": true,
+    "receipt_verified": true,
+    "text_ratio": 7.0
+  }
+}

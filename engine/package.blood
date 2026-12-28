@@ -1,0 +1,6 @@
+Package {
+    name: "hardlight"
+    version: "0.3.0-rc.2"
+    entry: "hardlight.main"
+    ffi: Ffi { symbols: ["hl_abi", "hl_call", "readlink", "pow"] }
+}

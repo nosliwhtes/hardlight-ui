@@ -1,0 +1,47 @@
+// Scope, not a particular choice of words, changes the recovery contract.
+namespace hardlight
+
+test "temporary work never produces a remote acknowledgment" {
+    let p=interpret(parse(r#"{"brief":"Write a session-only note on a shared workstation."}"#))
+    assert(p.scene=="write" && lifecycle(p)=="draft")
+    let model=path_for(lifecycle(p),"edit|interrupt|commit|reload".split("|"))
+    assert(model[1].stage=="draft" && model[1].shown=="candidate")
+    assert(model[2].stage=="kept" && model[2].kept=="candidate" && !model[2].receipt)
+    assert(model[3].stage=="ready" && model[3].kept=="initial")
+    for item in model {assert(item.requests==0 && !item.pending)}
+    let lost=witness(lifecycle(p),default_fault(p))
+    assert(lost.found && lost.counterexample.shown=="initial" && lost.expected.shown=="candidate")
+    let leak=witness(lifecycle(p),"persist-draft")
+    assert(leak.found && leak.expected.stage=="ready" && leak.counterexample.shown=="candidate")
+}
+
+test "saving across reload differs from resetting on reload" {
+    let q=interpret(parse(r#"{"brief":"Save a draft so I can keep writing after reload."}"#))
+    assert(!q.transient && lifecycle(q)=="request")
+    let r=interpret(parse(r#"{"brief":"Edit a note, clear it on refresh. No server."}"#))
+    assert(r.transient && lifecycle(r)=="draft")
+    assert(!review(r,compose(r),parse(r#"{"trace":[{"event":"edit","state":"draft"},{"event":"commit","state":"kept","requests":1}]}"#),100).blockers.is_empty())
+}
+
+test "look up a transaction vs schedule or authorize one" {
+    for brief in ["Find the payment by receipt number","Search for a payment, not send one.","Check the status of a refund","Show a bank transfer history","Track an incoming payment","Look up a pending transfer to my bank", "Search transfers by amount"] {
+        let q=interpret(parse("{\"brief\":${std.json.encode(brief)}}"))
+        assert(!q.high && lifecycle(q)=="route")
+        assert(in_set(q.scene,"monitor|search|filter"))
+        assert(compose(q).commit.contains("read-only"))
+    }
+    for brief in ["Schedule a transfer next Tuesday", "Schedule a recurring bank payment", "Confirm the payment after checking the status", "Search the invoices and issue a refund", "Pay the largest bill", "Wire the unpaid balance"] {
+        let q=interpret(parse("{\"brief\":${std.json.encode(brief)}}"))
+        assert(q.high && q.still && lifecycle(q)=="guarded")
+    }
+    assert(interpret(parse(r#"{"brief":"Schedule a file transfer"}"#)).scene=="progress")
+}
+
+test "restrictions and underspecification survive context resolution" {
+    let check=interpret(parse(r#"{"brief":"Can we check the orders?"}"#))
+    assert(check.uncertain)
+    let a=interpret(parse(r#"{"brief":"Check the status of my bank transfer","context":{"constraints":["No payments allowed"]}}"#))
+    assert(!a.high && !compose(a).commit.contains("send once"))
+    let lock=interpret(parse(r#"{"brief":"Let staff lock the shared screen before stepping away"}"#))
+    assert(lock.scene=="permission" && compose(lock).commit.contains("authorization"))
+}

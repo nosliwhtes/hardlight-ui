@@ -1,0 +1,67 @@
+// Separate the verb the user authorized from the domain an object belongs to.
+// The UI may *show* an obligation without presenting any way to create one.
+namespace hardlight
+
+pub fn financial(s:str) -> bool {
+    any(s,"bill|bills|billing|refund|refunds|charge|charges|transaction|transactions|payment|payments|payroll|expense|expenses|invoice|invoices|deposit|deposits|receipt|receipts|payout|payouts|reimbursement|reimbursements|transfer|transfers|remittance|bank|balance|withdrawal|withdrawals|mortgage|credit card|debit card|wallet") && !any(s,"file transfer|transfer files|transfer photos|transfer a file|data transfer|image transfer|bus transfer|airport transfer|train transfer|domain transfer|heat transfer|transfer ownership")
+}
+
+priv fn commits_funds(s:str) -> bool {
+    if any(s,"make a payment|send a payment|approve a refund|confirm the refund|approve the refund|refund this|refund an order|issue a refund|issue the refund|issue refunds|refund the|pay now|pay a bill|pay my|pay the|pay rent|withdraw funds|charge my|place the order|move funds|send money|send funds|wire money|confirm payment|confirm the payment|reverse a charge|cancel a payment|cancel the payment|stop a payment|reverse the payment|authorize a payment|authorize the payment|void a charge|split a bill|make a transfer|initiate a transfer|create a transfer|trigger a transfer|schedule a transfer|schedule the transfer|transfer money|transfer funds|resend payment") {return true}
+    financial(s) && any(s,"schedule|reschedule|recurring transfer|wire|settle|authorize|pay|spend|disburse|remit|deduct|execute|confirm and send|send again|paying") && !any(s,"view scheduled|show scheduled|view the schedule|transfer schedule|payment schedule|pay history|wire history|pay status|wire status|incoming wire")
+}
+
+pub fn finance_review(scene:str,s:str,money:bool) -> str {
+    if !financial(s) {return if money {"payment"} else {scene.clone()}}
+    if commits_funds(s) {return "payment"}
+    let previous=any(s,"transaction history|history|prior|past|previous|earlier|historical|last month|monthly spending|went up|trend|over time|breakdown|statement|statements|chart|already paid")
+    let watch=any(s,"status|pending|incoming|track|where is|arrived|received|arrival|check if|whether|what happened|did it|check on|timestamp|update on|look for|show customers|find out if|report|reports|due dates")
+    let find=any(s,"search|searching|look up|lookup|look for|find|by number|by id|by amount|by receipt|locate|pull up|filter|filters|filtering")
+    // Keep explicit payment intent conservative. A match to an already-existing
+    // transaction alone does not justify offering the user another send button.
+    if find && !any(s,"send|withdraw|cancel|charge card|reimburse|submit|proceed|void|reverse|checkout|pay now") {
+        if any(s,"filter|filters|filtering") {return "filter"}
+        return "search"
+    }
+    if (previous || watch) && !any(s,"sending money|send|submit|make a payment|checkout|charge card|retry payment|swipe to|void|cancel|reimburse|reverse") {
+        if scene=="compare" && !any(s,"history|went up|status") {return "compare"}
+        return "monitor"
+    }
+    if money {return "payment"}
+    scene.clone()
+}
+
+// Resolve subordinate activities only after consequence detection. A second
+// activity supplies context, not necessarily the main view. Never let a
+// convenient first verb hide an active financial or destructive operation.
+pub fn leading_action(s:str) -> str {
+    let end=s.len()
+    for split in [" while "," as i "," as we "," so i can "," so we can "," in order to "," during "," even when "] {
+        let at=s.find(split) ?? s.len()
+        if at>1 && at<end {end=at}
+    }
+    if end==s.len() {return ""}
+    let head=s[0..end+1].clone()
+    if any(head,"write|rewrite|jot down|record|add|leave|draft|edit|keep|finish|compose") && any(head,"note|notes|message|handoff|draft|comment|reply|letter|form|text|paragraph|entry") {return "write"}
+    if any(head,"read|study|follow") && any(head,"article|essay|document|story|chapter|guide|instructions|journal|passage|book") {return "read"}
+    if any(head,"compare|shortlist|pick between|comparison") {return "compare"}
+    if any(head,"search|find|locate|look up|pull up") && !any(head,"location|nearby|route|map") {return "search"}
+    if any(head,"play|listen|listen to|audition") && any(head,"audio|song|sound|podcast|music|track") {return "listen"}
+    if any(head,"filter|narrow down") {return "filter"}
+    if any(head,"reorder|rearrange|change order") {return "reorder"}
+    ""
+}
+
+pub fn uncertain_lookup(s:str) -> bool {
+    any(s,"check|check on|review|look at|check out|go through") && any(s,"jobs|orders|items|requests|records|tickets|cases|applications|tasks") && !any(s,"status|by title|by id|details|by name|inspect|filter|search for|title or|queue position|stock level|priority|progress|deadline|error|receipt|amount")
+}
+
+pub fn question_for(p:Intent) -> str {
+    if p.scene=="search" && uncertain_lookup(p.terms) {return "Do people need to find one item by title, filter by status or inspect a known item? A search result, filtered list and detail link lead to different starting views."}
+    if p.scene=="clarify" {
+        if any(p.terms,"returns|return an item|return process") {return "Do customers need to check eligibility, start a return or locate an existing case? Identify the first blocked step before choosing a flow."}
+        if any(p.terms,"page|website|site|homepage|landing") {return "What should a first-time visitor understand or do here, and what real material can show it?"}
+        return "Who needs to do what, and what should change when they finish?"
+    }
+    "Does the first action need to change anything, or only reveal information?"
+}

@@ -1,0 +1,197 @@
+// Object-specific alternatives change the mechanics, not just the nouns.
+namespace hardlight
+
+priv fn available_slots() -> Play {
+    Play {
+        job:"Choose a time without losing the existing appointment.",
+        form:"Pin the original booking beside one proposed slot. Show the date, local time and time zone on both sides of the change.",
+        anchor:"Original booking ID, local date, time zone and pending alternative",
+        preview:"Let a day or slot change availability only. Distinguish a held slot from a confirmed appointment.",
+        commit:"Recheck availability and submit one change. Replace the existing booking only on a matching confirmation.",
+        cancel:"Escape dismisses the date chooser and restores the old slot. Reconcile an interrupted booking by ID before submitting again.",
+        alternative:"An agenda list fits irregular openings and keyboard entry. A month grid helps compare adjacent dates but needs more room.",
+        rival:"A spinning date wheel hides busy days and makes large jumps expensive.",
+        narrow:"Stack current and proposed dates, then show the next available times as named buttons. Keep the zone visible.",
+        keyboard:"Offer a labeled date field, Previous and Next buttons and a list of available times. Name the full date on focus.",
+        empty:"Explain the unavailable day. Offer the nearest confirmed opening or a different date.",
+        error:"If a slot disappears, retain the original booking and the proposed date. Refresh availability without confirming a substitute.",
+        grammar:"wayfinding",families:"schedule|filter|select",signatures:"calendar date day time availability",refs:"1551272824|1634000356|1165406904",
+        input:"Choose a date or move the appointment",type_rule:"Use tabular times and unambiguous month names. Distinguish current and proposed in text."
+    }
+}
+
+priv fn seek_point() -> Play {
+    Play {
+        job:"Locate a moment and keep a way back to the old position.",
+        form:"Use one timeline with two markers: committed playhead and candidate position. Put the chapter title above the hand, not beneath it.",
+        anchor:"Current item, elapsed and total time, and the pre-scrub position",
+        preview:"Follow the pointer 1:1 without forcing playback. Show the timestamp and nearby chapter at the candidate position.",
+        commit:"Seek once on release or a direct chapter action. Keep paused media paused. Announce the final timestamp once.",
+        cancel:"Escape, pointer loss or a track change discards the candidate. Never seek the replacement track with a stale release.",
+        alternative:"Chapter links work with no continuous input and cost fewer gestures, but cannot target a moment between chapters.",
+        rival:"Enlarging the whole timeline during a drag changes the coordinate scale under the finger.",
+        narrow:"Move the value above the thumb. Keep direct chapter access and step controls below the ruler.",
+        keyboard:"Use a named range input with step, Home and End. Offer direct chapter buttons and a readable elapsed time.",
+        empty:"Hide seeking until a duration exists. Provide Play if streaming still works.",
+        error:"Restore the last playable offset and explain buffering or an unavailable range. Offer a retry without starting sound.",
+        grammar:"retro-future",families:"seek|listen|monitor",signatures:"scrub time chapter audio player progress",refs:"1872124092|1365151233|1902100962",
+        input:"Drag a playhead or choose a chapter",type_rule:"Reserve tabular timestamp width. Wrap a long title rather than moving the ruler."
+    }
+}
+
+priv fn photo_edit() -> Play {
+    Play {
+        job:"Inspect an image change without replacing the original.",
+        form:"Keep the picture at a stable scale with a crop boundary and an explicit original/preview switch. Show the final use at its real aspect ratio.",
+        anchor:"Source image, active bounds and the selected landmark",
+        preview:"Apply transforms to a working copy. Keep the original, current ratios and reset action visible.",
+        commit:"Confirm the crop separately. Replace a profile picture only after the update succeeds; keep the old source until then.",
+        cancel:"Escape cancels the active manipulation. Cancel editing returns to the original without applying the crop.",
+        alternative:"A fixed aspect preset works for an avatar, but numeric bounds suit precision work and large images.",
+        rival:"A continuously moving lens obscures the edge someone needs to align.",
+        narrow:"Put zoom and position controls below the full image. Keep crop corners clear of toolbars.",
+        keyboard:"Offer nudge buttons, numeric bounds, zoom steps and a reset. Name position and scale without requiring a drag.",
+        empty:"Provide a labeled file chooser and state acceptable size and format.",
+        error:"Keep the working copy local on failure. Do not claim an upload or erase the original.",
+        grammar:"spatial-technical",families:"image|compare|select",signatures:"photo zoom pinch edit crop image",refs:"1540973130|1157047073|1930087106",
+        input:"Adjust bounds or choose a crop preset",type_rule:"Keep dimensions and aspect ratio legible outside the picture in tabular numerals."
+    }
+}
+
+// Compose dominant action and subject. Scope modifiers cannot silently replace
+// a high-consequence action or an explicit read-only boundary.
+pub fn compose(p:Intent) -> Play {
+    if p.scene=="schedule" {return available_slots()}
+    if p.scene=="seek" || (p.scene=="listen" && any(p.terms,"seek|scrub|scrubbing|jump to|skip to|rewind")) {return seek_point()}
+    if p.scene=="image" {return photo_edit()}
+    let r=choose(p)
+    let words=p.terms
+    if p.scene=="payment" && any(words,"schedule|next week|recurring|monthly|weekly|next month|future payment|every month") {
+        r.job="Schedule a future obligation without implying a completed transfer."
+        r.form="Pin the amount, recipient and first execution date to the review. Show each recurrence and the end condition."
+        r.anchor="Recipient, currency, total per occurrence, effective date, time zone, frequency and end date"
+        r.commit="Confirm the reviewed schedule once. A matching scheduling receipt proves only the instruction, not settlement."
+        r.cancel="Cancel editing before approval. Identify the cutoff for changing future occurrences; reconcile any uncertain request first."
+        r.error="Keep the reviewed dates visible and check the original ID. Never submit a second schedule to resolve a timeout."
+        r.refs="1564737683|1551272824|1723227535"
+    }
+    if in_set(p.scene,"monitor|search|filter") && financial(words) {
+        r.job="Find the last verified state of an existing transaction."
+        r.form="Put the dated status in words beside the amount and masked reference. Keep the original filter when opening the entry."
+        r.anchor="Masked reference, amount with currency, verification time and current status"
+        r.input="Find an existing record or inspect its status"
+        r.preview="Show the last verified record with its age. Mark missing information unknown."
+        r.commit="Open read-only detail for the matching reference. Never turn a status lookup into a new transaction."
+        r.cancel="Back restores the list, query and focused row. Stop refreshing without changing the record."
+        r.rival="A bright success check implies settlement without evidence. Remove payment controls from this lookup."
+        r.empty="Name the time range and filters searched. Let the user broaden the query without making a payment."
+        r.error="Retain the reference; show when the status last changed. Offer a fresh lookup or support, not a second charge."
+        r.refs="1316930259|1661323237|1431087212"
+    }
+    if p.scene=="payment" && any(words,"split|splitting|shares|split payment") {
+        r.job="Reconcile each share against the total before requesting payment."
+        r.form="Show each named share beside a running remainder. Disclose tax, fees and rounding. Keep the last cent assigned explicitly."
+        r.anchor="Original bill, currency, payer list, assigned shares and remainder"
+        r.input="Allocate a share or adjust one participant"
+        r.commit="Allow review only at a zero remainder. Confirm each obligation once, then distinguish requested, received and disputed amounts."
+    }
+    if p.scene=="payment" && any(words,"void|reverse|refund|chargeback|reversal") {
+        r.job="Correct a charge without confusing it with the original sale."
+        r.form="Place the proposed correction directly under the original line. Show the new balance, reason and who can authorize the change."
+        r.anchor="The original sale, target charge, currency and resulting balance"
+        r.commit="Review the exact adjustment. Request it once and require a linked acknowledgment before marking the correction complete."
+        r.input="Select the charge and request a correction"
+        r.error="Keep the sale visible. Reconcile the original request before another adjustment."
+    }
+    if p.scene=="control" && any(words,"card|bank card|debit|credit") {
+        r.anchor="Masked card identifier, account owner and last verified protection status"
+        r.form="Keep freeze and unfreeze visually distinct. Show exactly which uses stop and which might continue. Keep urgent help available."
+        r.input="Request a change to the named card"
+    }
+    if p.scene=="permission" && any(words,"steps away|stepping away|shared screen|lock screen|private|idle timeout|screen lock|patient") {
+        r.job="Protect sensitive work when its owner steps away."
+        r.form="Provide a visible lock action and a neutral locked screen. Do not expose record names or message previews under an overlay."
+        r.anchor="The session owner and lock status, never the private record"
+        r.input="Lock the display or reach the organization’s approved idle boundary"
+        r.commit="Hide sensitive content immediately. Require renewed authorization before revealing the original record."
+        r.cancel="Canceling re-entry leaves the screen locked. Never expose the last private frame to another user."
+        r.error="Keep the protected screen in place and offer a safe route to support."
+    }
+    if p.scene=="present" && any(words,"boarding pass|train ticket|admission ticket|print ticket") {
+        r.job="Present a readable ticket at the point of entry."
+        r.form="Place the correct event or journey and time above an unobstructed issuer-supplied code. Preserve a print layout with no app controls."
+        r.anchor="Ticket identifier, destination and validity, with readable fallback text"
+        r.commit="Open or print a verified pass, not a generated substitute. Leave redemption to the issuer."
+        r.rival="A rotating pass or timed reveal can hide the code when the reader needs it."
+        r.narrow="Fit the code and identifier without cropping or relying on connectivity."
+    }
+    if double_action(p) && lifecycle(p)=="request" {
+        r.commit="Submit once with a stable attempt ID. Block repeated activation while pending, retain the draft and announce only the matched result."
+        r.error="On timeout, look up the original attempt. Never turn a repeated tap into a second request."
+    }
+    if p.scene=="compare" {
+        if any(words,"maps|map|geographic|locations|weather|layers") {
+            r.form="Align both layers on one geographic extent and timestamp. Lock zoom; label the unit and source on each side. Provide a table for the same locations."
+            r.anchor="Location, map bounds, units and observation time"
+            r.refs="3693817377|1545017394|1251073157"
+        } else if any(words,"photos|images|photo|image|before and after|portraits") {
+            r.form="Match crops and scale. Move a single divider between synchronized views and provide explicit Original / Changed buttons."
+            r.anchor="One fixed landmark at the same scale in both images"
+            r.refs="3693817377|1157047073"
+        } else if any(words,"loan|loans|offers|interest|finance|mortgage|payment|fee|fees") {
+            r.form="Align the term, interest rate, fees and total cost in the same units. Preserve uncertainty when a term or fee has no source."
+            r.anchor="Offer identifier, term, currency, assumptions and total cost"
+            r.refs="1365871322|1474252130"
+        } else if any(words,"plans|prices|pricing|tiers|benefits|subscriptions") {
+            r.refs="1601675989|1365871322|1775320981"
+        }
+    }
+    if p.scene=="filter" && any(words,"alert|incidents|severity|dashboard|event|logs") {
+        r.anchor="Active severity in words, time window and selected event ID"
+        r.form="Put the severity selector against a chronological event list. Retain an explicit marker for new items while the reader investigates an older one."
+        r.refs="1991653654|1060482617"
+    }
+    if p.scene=="search" && any(words,"job|jobs|handoff|workbench|queue|orders") {
+        r.anchor="Queue scope, query, selected job identifier and handoff state"
+        r.form="Pin a job jacket to the active queue row. Keep the matching text in view while inspecting or annotating that job."
+        r.refs=if any(words,"handoff|note|notes|draft") {"1920758992|1576647838"} else {"1920758992|1379141033"}
+    }
+    if p.scene=="search" && any(words,"recipe|recipes|ingredient|ingredients|cook") {
+        r.anchor="Included ingredients, exclusions and selected recipe"
+        r.form="Lead with available ingredients. Put the missing ingredient and time beside every matching recipe; never infer allergen safety from a missing tag."
+        r.refs="1060482617|1920758992"
+    }
+    if p.scene=="progress" && any(words,"shipment|delivery|arrive|package|tracking|parcel|courier") {
+        r.job="Distinguish the last verified event from the estimated arrival."
+        r.form="Lead with a timestamped carrier scan and explicit estimate. Show earlier scans in order, not as an invented completion percentage."
+        r.anchor="Tracking reference, last verified location and time with zone"
+        r.input="Open the shipment or request a fresh status"
+        r.commit="Update on a matching carrier event. Never infer delivery from an elapsed timer."
+        r.refs="1661323237|1545017394"
+    }
+    if p.scene=="select" && any(words,"reading|book|novel|library") {
+        r.form="Pair a stable shelf index with one legible sample passage and a separate Keep choice. Preserve the shelf position while browsing."
+        r.anchor="Title, author, sample passage and the kept choice"
+        r.refs="3021288414|3879972764"
+    }
+    if p.scene=="listen" && any(words,"stop|pause|play pause|transport controls") && !any(words,"mix|compare|choose|two") {
+        r.form="Keep a single transport button beside the track name and actual playback status. Do not infer playback until the device starts it."
+        r.anchor="Item name, elapsed time and a stable Play or Pause button"
+        r.input="Activate the transport button"
+        r.commit="Update the label after playback starts or pauses; never infer it from a press effect."
+        r.refs="1451016817|1872124092"
+    }
+    if p.scene=="write" && p.transient {
+        r.job="Keep an unsent draft beside its record for this visit."
+        r.form="Put a labeled draft beside the selected item. Keep the record name and the reset boundary in view while editing."
+        r.anchor="Record identifier, cursor and unsent draft label"
+        r.commit="Keep the unsent draft in this view only. Name its record, then state that reload clears the draft. No persistence or sync claim."
+        r.keyboard="Use a labeled editor and Keep draft button. Return to the same insertion point after interruption. Confirm discard separately."
+        r.rival="A Sent label, cloud check or remote success toast would misstate a temporary choice."
+        r.error="Keep the text and insertion point in memory. Do not offer server recovery or imply a durable save."
+    }
+    if p.scene=="launch" && p.proof {
+        r.form="Put an inspectable specimen in place of unsourced social proof. Name the real event or offer. Withhold audience counts, quotes and logos until verified."
+    }
+    r
+}

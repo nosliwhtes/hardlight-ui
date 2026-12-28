@@ -1,0 +1,172 @@
+// One parser for the ELF and Python launchers. Split the tool name from the
+// data exactly once. A tool invocation cannot request CLI file or browser I/O.
+namespace hardlight
+
+extern service Locator {
+    fn exe(path: std.ffi.CStr, mut dst: [u8]) -> i64 = "readlink"
+}
+
+priv fn location() -> str needs {Locator} {
+    let bytes = std.bytes.Bytes.with_capacity(4096)
+    bytes.resize(4096,0)
+    let n=Locator.exe(c"/proc/self/exe",mut bytes.slice_mut(0,4096))
+    if n<=0 || n>=4096 { return "" }
+    try {
+        let filename=std.text.from_utf8_slice(bytes.view_of()[0..n.to_u64()])?
+        std.path.parent(std.path.parent(filename)?)?
+    } catch { std.NotFound{} | std.Malformed{..} => return "" }
+}
+
+priv fn help() -> str {
+    let w = std.json.Writer.new(); w.begin_object(); w.field_bool("ok",true)
+    w.field("version",VERSION); w.field("release","rc.2")
+    let examples:Vec<str> = ["hardlight rehearse 'Describe a task' [--cue|--full]", "hardlight rehearse --input FILE.json", "hardlight review --input FILE.json [--report REPORT.json]", "hardlight query [words...] [--app NAME] [--section shots|motion|appsites|apps] [--category NAME] [--code ID] [--related-to ID] [--limit N]", "hardlight styles | reference [topic] [--style ID]", "hardlight direction --input FILE.json", "hardlight contrast --pairs FILE.json", "hardlight navigation --input FILE.json", "hardlight inspect ROOT [--max-files N] [--critique]", "hardlight --stdio  (one JSON object with tool and args)", "hardlight mcp [--root /absolute/project]  (optional client-owned pipe)", "python -m hardlight browser TARGET --output-dir DIR [--executable FILE]"]
+    w.field("usage",examples)
+    w.field("meaning","Exit 0 means analysis completed. Inspect findings and verdict. Browser capture requires the separate Playwright host.")
+    w.end_object(); std.json.Writer.finish(move w)
+}
+
+priv fn read_payload(file: str) -> std.json.Value needs {std.sys.Host} {
+    if file.is_empty() { return .Null }
+    let body = try { std.sys.Fs.read_regular_bounded_nofollow(file,INPUT_LIMIT)? } catch { std.sys.IoError{..} => return std.json.Value.Null }
+    let check = std.json.Pull.with_surrogates(body,.Reject)
+    if !(try { check.skip_value()?; check.at_end() } catch { std.json.Bad{..} => false }) { return .Null }
+    let j = try { std.json.decode_value_bytes(body,32)? } catch { std.json.Bad{..} => std.json.Value.Null }
+    if sane(j) { j } else { .Null }
+}
+
+pub fn set_mode(a: std.json.Value, mode: str) -> std.json.Value {
+    let builder=std.json.object()
+    builder.push("mode",.Str(mode.clone()))
+    if a is .Object { keys,values } {
+        for i in 0..keys.len() { if keys.get(i)!="mode" { builder.push(keys.get(i),values.get(i)) } }
+    }
+    builder.finish()
+}
+
+priv fn text_arg(name:str, s:str) -> std.json.Value {
+    let b=std.json.object(); b.push(name,.Str(s.clone())); b.finish()
+}
+
+priv fn take_args(args:Vec<str>, start:u64, options:str, numeric:str) -> std.json.Value {
+    let b=std.json.object()
+    let keys=Set.new<str>()
+    let i=start
+    while i<args.len() {
+        if i+1>=args.len() || !args[i].starts_with("--") || args[i].len()<=2 { return .Null }
+        let key=args[i][2..args[i].len()].clone().replace("-","_")
+        if !in_set(key,options) || !keys.insert(key.clone()) || args[i+1].trim().is_empty() { return .Null }
+        if in_set(key,numeric) {
+            let n=try {std.num.parse_u64(args[i+1])?} catch {std.Malformed{..} | std.Overflow{..}=>return std.json.Value.Null}
+            b.push(key,std.json.Value.from_u64(n))
+        } else { b.push(key,.Str(args[i+1].clone())) }
+        i+=2
+    }
+    b.finish()
+}
+
+priv fn with_key(a:std.json.Value, key:str,value:str) -> std.json.Value {
+    let b=std.json.object()
+    if a is .Object {keys,values} {
+        for i in 0..keys.len() { if keys.get(i)!=key { b.push(keys.get(i),values.get(i)) } }
+    }
+    b.push(key,.Str(value.clone())); b.finish()
+}
+
+pub fn cli(base:str,args:Vec<str>,in_python:bool) -> str needs {std.sys.Host, std.os.Libc, hardlight.paint.LibM} {
+    if args.is_empty() { return err("Choose a command. Run hardlight --help.") }
+    let cmd=args[0].clone()
+    let n=args.len()
+    if in_set(cmd,"--help|-h|help") || (n==2 && in_set(args[1],"--help|-h")) { return help() }
+    if in_set(cmd,"--version|version") && n==1 { return r#"{"ok":true,"version":"0.3.0","channel":"rc.2","engine":"Blood"}"# }
+    if cmd=="styles" && n==1 { return route(base,"reference",parse("{}")) }
+    if cmd=="reference" {
+        let pos:u64=if n>1 && !args[1].starts_with("--") {2} else {1}
+        let opts=take_args(args,pos,"style","")
+        if opts.is_null() { return err("reference [topic] [--style ID]") }
+        let topic=if pos==1 {"index"} else {args[1].clone()}
+        return route(base,cmd,with_key(opts,"topic",topic))
+    }
+    if cmd=="inspect" && n>=2 {
+        let extended=args[n-1]=="--critique" && n>2
+        let sub=if extended {args.slice(0,n-1)} else {args.clone()}
+        let opts=take_args(sub,2,"max_files","max_files")
+        if opts.is_null() { return err("inspect ROOT [--max-files 1..500] [--critique]") }
+        if extended {
+            let b=std.json.object(); b.push("root",.Str(args[1].clone())); b.push("critique",.Bool(true))
+            if has(opts,"max_files") { b.push("max_files",arg(opts,"max_files")) }
+            return route(base,cmd,b.finish())
+        }
+        return route(base,cmd,with_key(opts,"root",args[1]))
+    }
+    if cmd=="query" {
+        let i:u64=1
+        let q=Vec.new<str>()
+        while i<n && !args[i].starts_with("--") { q.push(args[i].clone());i+=1 }
+        let opts=take_args(args,i,"code|related_to|app|section|category|limit","limit")
+        if opts.is_null() || (q.is_empty() && opts.len()==0) { return err("query needs terms or a named filter. Use --help for the grammar.") }
+        let request = if q.is_empty() { opts.clone() } else { with_key(opts,"query",std.text.join(q," ")) }
+        return route(base,"reference",request)
+    }
+    if cmd=="rehearse" && n>=2 && !args[1].starts_with("--") {
+        if n>3 || (n==3 && !in_set(args[2],"--cue|--full")) { return err("Quote the brief and choose --cue or --full.") }
+        let a=set_mode(text_arg("brief",args[1]),cmd)
+        if n==2 { return route(base,"direction",a) }
+        return route(base,"direction",with_key(a,"detail",if args[2]=="--cue" {"cue"} else {"full"}))
+    }
+    if cmd=="review" && n==5 && args[1]=="--input" && args[3]=="--report" {
+        let payload=read_payload(args[2])
+        if !payload.is_object() {return err("Expected a readable brief JSON object")}
+        return observed(base,payload,args[4])
+    }
+    if (in_set(cmd,"direction|rehearse|navigation|review") && n==3 && args[1]=="--input") || (cmd=="contrast" && n==3 && args[1]=="--pairs") {
+        let value=read_payload(args[2])
+        if value.is_null() { return err("Expected valid JSON in a readable regular file of at most 2 MiB; no final symlink or duplicate fields.") }
+        if cmd=="contrast" {
+            let b=std.json.object(); b.push("pairs",value)
+            return route(base,cmd,b.finish())
+        }
+        if !value.is_object() { return err("$cmd input must be a JSON object") }
+        if cmd=="review" || cmd=="rehearse" { return route(base,"direction",set_mode(value,cmd)) }
+        return route(base,cmd,value)
+    }
+    if cmd=="browser" {
+        if !in_python { return err("Browser capture needs the Playwright host: python -m hardlight browser TARGET --output-dir DIR") }
+        let opts=take_args(args,2,"output_dir|executable","")
+        if n<4 || !has(opts,"output_dir") { return err("browser TARGET --output-dir DIR [--executable FILE]") }
+        let w=std.json.Writer.new(); w.begin_object(); w.field_bool("ok",true); w.field("capture",with_key(opts,"target",args[1])); w.end_object()
+        return std.json.Writer.finish(move w)
+    }
+    err("Invalid command or arguments. Run hardlight --help.")
+}
+
+pub fn command(base:str, raw:str) -> str needs {std.sys.Host, std.os.Libc, hardlight.paint.LibM} {
+    let text=raw.trim()
+    if text=="version" { return "Hardlight UI $VERSION RC 2 · Blood" }
+    if text=="styles" { return route(base,"reference",parse("{}")) }
+    if text.is_empty() || in_set(text,"help|--help") || (!text.contains(" ") && text.contains("-")) {
+        return "Hardlight UI: /hardlight <brief> | help | styles | version. Use hardlight_direction with mode=rehearse for proposals and mode=review for observed evidence. Load hardlight-ui:frontend-design for the workflow."
+    }
+    let a=set_mode(text_arg("brief",text),"rehearse")
+    route(base,"direction",with_key(a,"detail","cue"))
+}
+
+pub fn main() -> u8 needs {std.sys.Host} fails {std.sys.IoError} {
+    provide {Locator,std.os.Libc,hardlight.paint.LibM} {
+    let args=std.os.args()
+    let base=location()
+    if !args.is_empty() && args[0]=="mcp" {return mcp(base,args)?}
+    let result=if base.is_empty() { err("Cannot locate this distribution through /proc/self/exe.") }
+        else if args.len()==1 && args[0]=="--stdio" {
+            let input=try { std.sys.Stdio.read_all_bytes(INPUT_LIMIT)? } catch { std.sys.IoError{..} => std.bytes.Bytes.new() }
+            let env=read_object(input)
+            let tool=txt(env,"tool","")
+            if !in_set(tool,"reference|direction|navigation|contrast|inspect|hardlight_reference|hardlight_direction|hardlight_navigation|hardlight_contrast|hardlight_inspect") || env.len()!=2 || !has(env,"args") { err("Expected a single {tool,args} JSON object for one of the five tools (up to 2 MiB).") }
+            else { route(base,tool,arg(env,"args")) }
+        } else { cli(base,args,false) }
+    std.sys.Stdio.write_out(result)?
+    std.sys.Stdio.write_out("\n")?
+    let ok=try {std.json.Cursor.new(result).field("ok")?.as_bool()?} catch {std.json.Bad{..}=>false}
+    if ok {0u8} else {1u8}
+    }
+}

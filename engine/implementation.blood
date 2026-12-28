@@ -1,0 +1,110 @@
+// A full brief should give an implementer a starting structure, not a screenshot
+// to copy. Hosts own component names. Only validated CSS roles enter the sample.
+namespace hardlight
+
+priv fn component_for(p:Intent) -> str {
+    match p.scene {
+        "listen"=>"AudioPreview", "write"=>"DraftEditor", "compare"=>"Comparison", "reorder"=>"OrderedList",
+        "access"=>"AccessForm", "select"=>"ChoiceGroup", "payment"=>"PaymentReview", "remove"=>"ScopeReview",
+        "map"=>"PlaceIndex", "image"=>"ImageEditor", "read"=>"Article", "monitor"=>"EventLog", "filter"=>"ActiveFilters",
+        "search"=>"ResultList", "navigate"=>"LocationNav", "permission"=>"PermissionNotice", "progress"=>"ProgressStatus",
+        "schedule"=>"TimeChooser", "overlay"=>"DetailDisclosure", "seek"=>"MediaTimeline", "present"=>"WorkIndex",
+        "launch"=>"ProductIntro", "onboard"=>"FirstTask", "reward"=>"Outcome", "restricted"=>"ReadOnlyDetail",
+        "control"=>"ActionReview", "recover"=>"RecoveryPanel", _=>"TaskView"
+    }.clone()
+}
+
+priv fn structure(p:Intent) -> str {
+    match p.scene {
+        "listen" if any(p.terms,"scrub|scrubbing|seek|jump to|skip to|rewind")=>"One labeled range for time; put chapter links and a time field below the same ruler.",
+        "listen"=>"Group the named sounds in a fieldset. Give a labeled range two endpoint buttons, a separate Play control and a Keep action. Expose the mix in words.",
+        "seek"=>"Pair a labeled range with an editable time field. Link each chapter to its start; pause the playhead while scrubbing.",
+        "reorder"=>"Use an ordered list with named Move up and Move down buttons per row. Move the existing row node, refocus its control and announce the new ordinal.",
+        "write" if p.transient=>"Use a labeled textarea keyed to the record in memory. Keep the lifetime notice beside a non-submit button. Drop both the buffer and its visible contents at reload.",
+        "write"=>"Use a form with visible labels. Link errors to their fields. Keep input and last acknowledged revision separate; never announce unsaved typing as a completed action.",
+        "payment"|"control"|"remove"=>"Use a summary list, a labeled Edit path, and a separate confirmation button. Keep one live status region outside the button and bind it to the reviewed operation ID.",
+        "compare"=>"Use a table with row and column headers. Keep comparable values together at narrow widths; offer explicit previous and next choices instead of requiring a swipe.",
+        "search"|"filter"=>"Use a search form, removable criteria, a polite result count and an ordered list of direct links. Preserve the query on return. Keep focus in the input while typing.",
+        "read"=>"Use an article and a labeled contents nav. Link sections with stable fragment IDs. Preserve caption order and keyboard access to side notes.",
+        "monitor"=>"Use a time-ordered list with machine-readable timestamps and linked detail. Do not announce every background tick. Keep a visible last-update time.",
+        "navigate"=>"Use labeled navigation and real links. Mark the current destination with aria-current. Restore the previous focus target when returning.",
+        "map"=>"Synchronize a keyboard-searchable result list with the map. Use ordinary links for place detail and independent zoom controls.",
+        "image"=>"Keep the original in a figure. Offer labeled numeric bounds and a reset button beside the direct manipulation surface.",
+        "overlay"=>"Use a disclosure for inline detail. Use a modal dialog only when other work must pause. Name it and return focus to the trigger on close.",
+        "schedule"=>"Pair a labeled date input with a list of named available slots. Display the time zone next to the selected slot; repeat it at confirmation.",
+        "progress"=>"Use a named progress element only with a meaningful denominator. Otherwise announce a stage and expose the next recovery action separately.",
+        "permission"|"restricted"=>"Anchor the boundary to a visible explanation. Offer a permitted route. Do not render a working trigger for a prohibited action.",
+        "access"=>"Use a labeled form with standard autocomplete, paste support, one explicit submit and a separate recovery link. Do not announce secrets.",
+        "reward"=>"Pair a factual status with the next action. Place any optional decoration outside the accessibility tree and input path.",
+        "present"|"launch"=>"Start with the subject in a figure and a short caption. Give the primary action a real link. Keep it available before media loads and after motion stops.",
+        "onboard"=>"Start with one working example, a named first action and a visible skip route. Use optional explanations beside the relevant controls.",
+        "recover"=>"Place the cause next to the affected object. Offer Retry only when safe, and a direct way back. Keep the last known good content visible.",
+        _=>"Prefer a native select or labeled radio group. If a preview changes live, separate it from the final decision and supply an explicit way back."
+    }.clone()
+}
+
+priv fn role_value(tokens:std.json.Value,palette:std.json.Value,key:str,preserve:bool) -> str {
+    if has(tokens,key) {return "var(${txt(tokens,key,"")})"}
+    if preserve {return ""}
+    txt(palette,key,"")
+}
+
+priv fn css_seed(p:Intent,colors:std.json.Value,tokens:std.json.Value) -> str {
+    let s="[data-hl-surface] {\n  min-inline-size: 0;\n  overflow-wrap: anywhere;\n"
+    let fg=role_value(tokens,colors,"text",p.preserve)
+    let bg=role_value(tokens,colors,"canvas",p.preserve)
+    let gap=if has(tokens,"space") {role_value(tokens,colors,"space",true)} else if p.preserve {""} else {"1rem"}
+    let focus=if has(tokens,"focus") {role_value(tokens,colors,"focus",true)} else if p.preserve {"currentColor"} else {role_value(tokens,colors,"accent",false)}
+    if !fg.is_empty() {s.push("  color: $fg;\n")}
+    if !bg.is_empty() {s.push("  background-color: $bg;\n")}
+    if !gap.is_empty() {s.push("  gap: $gap;\n")}
+    s.push("}\n[data-hl-surface] :focus-visible { outline: 3px solid $focus; outline-offset: 3px; }\n")
+    if p.narrow || p.gesture {s.push("[data-hl-surface] [data-hl-action] { min-block-size: 44px; min-inline-size: 44px; }\n")}
+    s.push("[data-hl-surface] [data-hl-feedback] { transition: none; }")
+    if duration(p)>0 && (!p.preserve || has(tokens,"motion")) {
+        let time=if has(tokens,"motion") {role_value(tokens,colors,"motion",true)} else {"${duration(p)}ms"}
+        let curve=if duration(p)>200 {".16,1,.3,1"} else {".2,0,0,1"}
+        s.push("\n@media (prefers-reduced-motion: no-preference) {\n  [data-hl-surface] [data-hl-feedback] { transition: background-color $time cubic-bezier($curve); }\n}")
+    }
+    s
+}
+
+priv fn valid_paint(palette:std.json.Value) -> bool {
+    for k in ["canvas","text","accent"] {
+        let s=txt(palette,k,"")
+        if s.len()!=7 || !s.starts_with("#") {return false}
+        for i in 1..7 {if !std.text.is_ascii_hexdigit(s.byte(i)) {return false}}
+    }
+    true
+}
+
+priv fn example_kit(mut w:std.json.Writer, p:Intent, pl:Play, st:std.json.Value, a:std.json.Value, path:Witness) {
+    w.key("implementation"); w.begin_object()
+    let units=strings(arg(a,"components"))
+    w.field("bind_to",if units.is_empty() {component_for(p)} else {units[0].clone()})
+    w.field("binding",if units.is_empty() {"Suggested role. Check for an existing component before adding one."} else {"Caller-supplied component; verify its rendered semantics."})
+    w.field("structure",structure(p));w.field("keep_visible",pl.anchor)
+    w.field("before_commit",if p.high {"Change a reviewed detail. Prior approval must expire. Only an explicitly reviewed new attempt may proceed."} else {pl.preview.clone()})
+    if !p.preserve {w.field("composition",txt(st,"signature",""))}
+    let colors=arg(st,"palette")
+    if valid_paint(colors) || p.preserve {
+        w.field("css",css_seed(p,colors,arg(a,"tokens")))
+        w.field("css_scope","Bind data-hl-surface to the task container, data-hl-action to controls and data-hl-feedback to local feedback. Resolve tokens and test adjacent paint, focus and forced colors in the target.")
+        if !p.preserve {
+            w.key("paint_checks");w.begin_array()
+            for role in ["text","accent"] {
+                w.begin_object();w.field("foreground",txt(colors,role,""));w.field("background",txt(colors,"canvas",""));w.field("role",if role=="text" {"text"} else {"ui"}); w.field("label",role);w.end_object()
+            }
+            w.end_array()
+        }
+    }
+    w.field_bool("predicted",true)
+    w.field("instructions","Compare this predicted probe with an independent recording. Never submit predictions as observations. A missing path does not establish safety.")
+    w.key("probe");w.begin_array()
+    let state=State {}
+    for ev in path.events {
+        state=advance(state,lifecycle(p),ev,"none")
+        w.begin_object();w.field("event",ev);w.field("state",state.stage);w.field("kept",state.kept);w.field("shown",state.shown);w.field("focus",state.focus);w.field("requests",state.requests);w.field_bool("receipt",state.receipt);w.end_object()
+    }
+    w.end_array();w.end_object()
+}

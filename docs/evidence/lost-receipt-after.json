@@ -1,0 +1,136 @@
+{
+  "ok": true,
+  "version": "0.3.0",
+  "mode": "rehearse",
+  "brief": "Make sending a bank transfer feel spectacular. Swipe a 3D card and celebrate instantly, even if the connection drops.",
+  "intent": {
+    "scene": "payment",
+    "job": "Verify one recipient, one total and one outcome.",
+    "subject": "Make sending a bank transfer feel spectacular. Swipe a 3D card and celebrate instantly, even if the connection drops.",
+    "evidence": [
+      "bank transfer"
+    ],
+    "inference": "working hypothesis",
+    "high_consequence": true,
+    "preserve": false,
+    "flow": "guarded",
+    "conflict": "Verification overrides spectacle and gesture speed.",
+    "constraints": [
+      "An interrupted response leaves the result unknown. Check the original request; never queue or retry it silently."
+    ]
+  },
+  "decision": "Keep a fixed receipt in view. Change only its status line and next legal action.",
+  "alternative": "A separate review route suits long disclosures but must preserve the summary and return path.",
+  "avoid": "Reject swipe-to-send, terminal theatrics and a timed checkmark: they can hide the total or imply a result nobody confirmed.",
+  "visual": {
+    "authority": "proposal",
+    "grammar": "data-atelier",
+    "type": "Align decimal amounts on tabular figures. Put the outcome in words before color.",
+    "type_scale": "16px body / 22px section / 30px object; tabular data",
+    "spacing": "4px base; 8px within a row, 16px between groups, 32px between tasks.",
+    "proposed_colors": {
+      "canvas": "#F4F1EB",
+      "text": "#222B32",
+      "accent": "#275B86"
+    },
+    "color": "Reserve warning color for the consequential verb. Put the outcome in words.",
+    "narrow": "Place total above the confirm button, never behind sticky chrome. Keep status and reference together.",
+    "sources": [
+      "carbon-table",
+      "fluent-layout",
+      "wcag22",
+      "linear-redesign"
+    ]
+  },
+  "motion": {
+    "role": "none",
+    "settle_ms": 0,
+    "curve": "instant",
+    "why": "A result can change after a delay. A status word tied to evidence beats an animated promise.",
+    "interrupt": "Allow cancellation before submission. After submission, a timeout means unknown, never canceled. Check status before any retry.",
+    "reduced": "0 ms travel. Swap the label and selected marker in place; keep every action."
+  },
+  "interaction": {
+    "trigger": "Review recipient and total",
+    "anchor": "Recipient, amount with currency, fee, total and request reference",
+    "preview": "Edit in place; invalidate review when amount, fee or recipient changes.",
+    "commit": "Review the exact total. On a separate confirmation, send once with a stable request key. Require an authoritative receipt for success.",
+    "cancel": "Allow cancellation before submission. After submission, a timeout means unknown, never canceled. Check status before any retry.",
+    "keyboard": "Use labeled Edit, Review and Confirm buttons. Return to the changed field; announce one final receipt.",
+    "touch": "Provide an adjacent tap action. Aim for 44 CSS px; release capture on loss or cancellation. Keep vertical scroll available."
+  },
+  "states": {
+    "loading": "Keep the reviewed values. Show Pending; prevent a second send.",
+    "empty": "Ask for a recipient and amount before enabling review.",
+    "error": "Distinguish declined from unknown. Preserve details, block duplicates and check the original reference.",
+    "success": "Show one matched receipt, the reviewed scope and the next safe route."
+  },
+  "references": [
+    {
+      "code": "1564737683",
+      "app": "Family",
+      "section": "shots",
+      "legacy": "1358",
+      "inferred": false,
+      "category": "Utilities",
+      "kind": "sampled-frames",
+      "basis": "Option marks change in a sheet. The next visible review shows a changed fee and action label.",
+      "match_reason": "Brief: ~sending, transfer",
+      "adapt": "Surface any changed total and require a new review before confirming it.",
+      "reject": "Do not bury an added cost in a sheet or reuse approval for an earlier total.",
+      "source": "https://github.com/21ar/open-ui/blob/9cb21bdeb84792eefdb07a08a99145890113c048/guides/references/1564737683/DESIGN.md"
+    },
+    {
+      "code": "1723227535",
+      "app": "Airbnb",
+      "section": "shots",
+      "legacy": "1333",
+      "inferred": false,
+      "category": "Travel",
+      "kind": "sampled-frames",
+      "basis": "A terminal illustration occupies the screen during review. A separate confirmation replaces it later.",
+      "match_reason": "Brief: ~sending, 3d, card, ~celebrate",
+      "adapt": "Distinguish processing from a final receipt with two different status messages.",
+      "reject": "Do not let an illustration displace the recipient or signal success on its own clock.",
+      "source": "https://github.com/21ar/open-ui/blob/9cb21bdeb84792eefdb07a08a99145890113c048/guides/references/1723227535/DESIGN.md"
+    }
+  ],
+  "rehearsal": {
+    "fault": "blind-retry",
+    "events": [
+      "review",
+      "commit",
+      "timeout",
+      "retry"
+    ],
+    "found": true,
+    "reason": "The first request may have completed. Check its status instead of sending a duplicate.",
+    "expected": {
+      "stage": "unknown",
+      "kept": "initial",
+      "shown": "candidate",
+      "requests": 1,
+      "pending": true,
+      "receipt": false,
+      "focus": "status",
+      "resume": "ready"
+    },
+    "counterexample": {
+      "stage": "pending",
+      "kept": "initial",
+      "shown": "candidate",
+      "requests": 2,
+      "pending": true,
+      "receipt": false,
+      "focus": "status",
+      "resume": "ready"
+    }
+  },
+  "status": "model prediction · implementation not tested",
+  "grounding": {
+    "choice": "Task hypothesis from brief + tasks; constraints outrank popularity. Layout, timing and adaptations express proposals, not measured effects.",
+    "references": "Open UI · pinned guides or 2 fps frame samples. ~ marks related words. Tags do not prove user outcomes.",
+    "wcag": "2.1.1, 2.4.7, 2.5.2, 2.5.7, 2.5.8, 3.3.4, 4.1.3",
+    "standard": "https://www.w3.org/TR/WCAG22/"
+  }
+}
